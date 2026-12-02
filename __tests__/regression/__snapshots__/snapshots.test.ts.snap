@@ -13,10 +13,10 @@ exports[`Render engine regressions tests > block-no-translate (mdxish) 1`] = `
 <li>Acme CLI</li>
 <li>Acme SDK</li>
 </ul></div></div>
-<div class="readme-tailwind"><div class="readme-no-translate" translate="no"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p>Acme callout</p></blockquote></div></div>
+<div class="readme-tailwind"><div class="readme-no-translate" translate="no"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p>Acme callout</p></blockquote></div></div>
 <p>Some text<br/>
 <span class="readme-tailwind"><span translate="no">Acme</span></span></p>
-<blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="heads-up"></div><div class="heading-text">Heads up</div><a aria-label="Skip link to Heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#heads-up"></a></h3><div class="readme-tailwind"><div class="readme-no-translate" translate="no"><p>Acme Cloud is the product name.</p></div></div></blockquote>
+<blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="heads-up"></div><div class="heading-text">Heads up</div><a aria-label="Skip link to Heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#heads-up"></a></h3><div class="readme-tailwind"><div class="readme-no-translate" translate="no"><p>Acme Cloud is the product name.</p></div></div></blockquote>
 <ul>
 <li>
 <p>Install</p>
@@ -294,9 +294,9 @@ exports[`Render engine regressions tests > html-code-with-markdown (mdxish) 1`] 
 exports[`Render engine regressions tests > html-in-component-body (mdx) 1`] = `""`;
 
 exports[`Render engine regressions tests > html-in-component-body (mdxish) 1`] = `
-"<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p>Some text</p></blockquote></div>
-<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p>Hello</p><div>x</div></blockquote></div>
-<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p>Styled below.</p><style>
+"<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p>Some text</p></blockquote></div>
+<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p>Hello</p><div>x</div></blockquote></div>
+<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p>Styled below.</p><style>
 .note {
  color: red;
 }
@@ -324,11 +324,11 @@ exports[`Render engine regressions tests > html-opener-trailing-text (mdxish) 1`
 <div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th style="text-align:left">Heading</th><th style="text-align:left"></th></tr></thead><tbody><tr><td style="text-align:left">Content</td><td style="text-align:left"></td></tr></tbody></table></div></div>
 <div class="note"> intro text
 <h2 class="heading heading-2 header-scroll"><div class="heading-anchor anchor waypoint" id="heading-under-a-div-with-text"></div><div class="heading-text">Heading under a div with text</div><a aria-label="Skip link to Heading under a div with text" class="heading-anchor-icon fa fa-regular fa-anchor" href="#heading-under-a-div-with-text"></a></h2>
-<li><p>closed later</p><div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p class="callout-heading empty"></p><p>Callout inside a closed li</p></blockquote></div></li>
+<li><p>closed later</p><div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p class="callout-heading empty"></p><p>Callout inside a closed li</p></blockquote></div></li>
 <div><strong>bold</strong><br/>
 more</div>
 </div></li><li> First sibling, never closed
-<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><p class="callout-heading empty"></p><p>Callout under an implicitly closed li</p></blockquote></div>
+<div class="readme-tailwind"><blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><p class="callout-heading empty"></p><p>Callout under an implicitly closed li</p></blockquote></div>
 </li><li> Second sibling</li>
 <p><b> bold text<br/>
 stays in the same paragraph</b></p>"
@@ -717,7 +717,7 @@ line two</a> now.</p>
 </li>
 </ul>
 <div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th>Cell</th></tr></thead><tbody><tr><td><a href="https://example.com" target="" title="">*lit* in a <strong>table</strong></a></td></tr></tbody></table></div></div>
-<blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="callout"></div><div class="heading-text">Callout</div><a aria-label="Skip link to Callout" class="heading-anchor-icon fa fa-regular fa-anchor" href="#callout"></a></h3><p>Read <a href="https://example.com" target="" title="">*lit* in a <strong>callout</strong></a> now.</p></blockquote>
+<blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="callout"></div><div class="heading-text">Callout</div><a aria-label="Skip link to Callout" class="heading-anchor-icon fa fa-regular fa-anchor" href="#callout"></a></h3><p>Read <a href="https://example.com" target="" title="">*lit* in a <strong>callout</strong></a> now.</p></blockquote>
 <div><a href="https://example.com" target="" title="">*lit* in <strong>raw html</strong></a></div>"
 `;
 
@@ -747,7 +747,7 @@ line two</a> now.</p>
 
 
 <div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th>Cell</th></tr></thead><tbody><tr><td><a href="https://example.com" target="" title="">*lit* in a <strong>table</strong></a></td></tr></tbody></table></div></div>
-<blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="callout"></div><div class="heading-text">Callout</div><a aria-label="Skip link to Callout" class="heading-anchor-icon fa fa-regular fa-anchor" href="#callout"></a></h3><p>Read <a href="https://example.com" target="" title="">*lit* in a <strong>callout</strong></a> now.</p></blockquote>
+<blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="callout"></div><div class="heading-text">Callout</div><a aria-label="Skip link to Callout" class="heading-anchor-icon fa fa-regular fa-anchor" href="#callout"></a></h3><p>Read <a href="https://example.com" target="" title="">*lit* in a <strong>callout</strong></a> now.</p></blockquote>
 <div><a href="https://example.com" target="" title="">*lit* in <strong>raw html</strong></a></div>"
 `;
 
@@ -778,7 +778,7 @@ exports[`Render engine regressions tests > inline-no-translate (mdx) 1`] = `
 <li>Install <span translate="no">Acme CLI</span> first</li>
 </ul>
 <div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th>Product</th><th>Notes</th></tr></thead><tbody><tr><td><span translate="no">Acme</span></td><td>Keep the name</td></tr></tbody></table></div></div>
-<blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="acme-heads-up"></div><div class="heading-text"><span translate="no">Acme</span> heads up</div><a aria-label="Skip link to [object Object], heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#acme-heads-up"></a></h3><p><span translate="no">Acme Cloud</span> is the product name.</p></blockquote>
+<blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="acme-heads-up"></div><div class="heading-text"><span translate="no">Acme</span> heads up</div><a aria-label="Skip link to [object Object], heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#acme-heads-up"></a></h3><p><span translate="no">Acme Cloud</span> is the product name.</p></blockquote>
 <details class="Accordion"><summary class="Accordion-title"><i class="Accordion-toggleIcon fa fa-regular fa-chevron-right"></i><span>Set up <span translate="no">Acme</span> first</span></summary><div class="Accordion-content"><p>The title prop holds a NoTranslate.</p></div></details>"
 `;
 
@@ -804,7 +804,7 @@ exports[`Render engine regressions tests > inline-no-translate (mdxish) 1`] = `
 
 
 <div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th>Product</th><th>Notes</th></tr></thead><tbody><tr><td><span class="readme-tailwind"><span translate="no">Acme</span></span></td><td>Keep the name</td></tr></tbody></table></div></div>
-<blockquote class="callout callout_info" theme="📘"><span class="callout-icon">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="acme-heads-up"></div><div class="heading-text"><span class="readme-tailwind"><span translate="no">Acme</span></span> heads up</div><a aria-label="Skip link to ,[object Object], heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#acme-heads-up"></a></h3><p><span class="readme-tailwind"><span translate="no">Acme Cloud</span></span> is the product name.</p></blockquote>
+<blockquote class="callout callout_info" theme="📘"><span class="callout-icon Icon-emoji">📘</span><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="acme-heads-up"></div><div class="heading-text"><span class="readme-tailwind"><span translate="no">Acme</span></span> heads up</div><a aria-label="Skip link to ,[object Object], heads up" class="heading-anchor-icon fa fa-regular fa-anchor" href="#acme-heads-up"></a></h3><p><span class="readme-tailwind"><span translate="no">Acme Cloud</span></span> is the product name.</p></blockquote>
 <div class="readme-tailwind"><details class="Accordion"><summary class="Accordion-title"><i class="Accordion-toggleIcon fa fa-regular fa-chevron-right"></i><span>Set up <span translate="no">Acme</span> first</span></summary><div class="Accordion-content"><p>The title prop holds a NoTranslate.</p></div></details></div>"
 `;
 

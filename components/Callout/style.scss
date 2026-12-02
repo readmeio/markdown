@@ -1,4 +1,5 @@
 @import '../../styles/mixins/when-color-mode-dark.scss';
+@import '../Icon/emoji-size';
 
 @mixin callout($l-offset: 1.25rem) {
   --Callout-bg: var(--background);
@@ -198,14 +199,14 @@
 
 // Registered so `em` resolves on the callout rather than on the (possibly shrunk) emoji icon.
 @property --emoji-line-height {
-  syntax: '<length> | normal';
+  syntax: '<length>';
   inherits: true;
-  initial-value: normal;
+  initial-value: 0px;
 }
 
 @mixin calloutCustomIcons($R: callout) {
-  --emoji: var(--Icon-emoji-size, 1em);
-  // Match the title's line box (1.25em × 1.25); with `normal`, WebKit sits emoji ~5px higher than Chromium.
+  --emoji: 1em;
+  // Match the title's line box (1.25em × 1.25), so an emoji shrunk for WebKit still lines up with the title.
   --emoji-line-height: 1.5625em;
   --icon-font: var(--fa-style-family, 'Font Awesome 6 Pro', FontAwesome);
   &-icon {
@@ -214,8 +215,15 @@
   }
   // Emoji icons render as <span>; Font Awesome icons render as <i> and manage their
   // own ::before/::after pseudo-elements. Only apply the legacy icon-font ::before to spans.
+  // `var(--emoji)` invalidates this when `--emoji: unset` hides the emoji, so an icon-font `::before`
+  // keeps the line height it inherits.
   span#{&}-icon {
-    line-height: var(--emoji-line-height);
+    line-height: calc(var(--emoji-line-height) + 0 * var(--emoji));
+
+    // Scales `--emoji` rather than replacing it, so Font Awesome `<i>` icons and custom sizes keep theirs.
+    @supports #{$webkit-only} {
+      font-size: webkit-emoji-size(var(--emoji, 0px));
+    }
   }
   span#{&}-icon::before {
     content: var(--icon);
@@ -231,7 +239,6 @@
   }
   @at-root .rdmdCallouts--useIconFont & {
     --emoji: unset;
-    --emoji-line-height: normal;
     &_okay {
       /* thumbs up */
       --icon: '\f164';
