@@ -1,4 +1,4 @@
-import type { FootnoteDefinition, Html, InlineCode, Node, Paragraph, Parent, PhrasingContent, Root, Text } from 'mdast';
+import type { Html, InlineCode, Node, Paragraph, Parent, PhrasingContent, Root, Text } from 'mdast';
 import type { Plugin } from 'unified';
 
 import { visit } from 'unist-util-visit';
@@ -6,13 +6,14 @@ import { visit } from 'unist-util-visit';
 import { INLINE_COMPONENT_TAGS, INLINE_ONLY_PARENT_TYPES } from '../../../../lib/constants';
 import { type ParseAttributesOptions, parseTag } from '../../../../lib/utils/mdxish/mdxish-component-tag-parser';
 import {
+  collectFootnoteLabels,
   type FragmentParseOptions,
   getDocumentSource,
   type MarkdownFragment,
   reparseMarkdownFragment,
 } from '../parse-markdown-fragment';
 
-import { hasExpressionAttr, isPascalCase, toMdxJsxTextElement } from './utils';
+import { hasExpressionAttr, isPascalCase, isSelfClosingInlineComponent, toMdxJsxTextElement } from './utils';
 
 const LEADING_SPACES_RE = /^[ \t]+/;
 const TRAILING_SPACES_RE = /[ \t]+$/;
@@ -99,8 +100,11 @@ const promoteInlineHtml = (
   if (isPascalCase(tag) && !INLINE_COMPONENT_TAGS.has(tag)) return node;
 
   // Plain inline HTML (no expressions) stays as an html node so rehype-raw
-  // parses it with parse5 as normal. A tokenized tag is promoted as is.
-  if (!hasExpressionAttr(attributes) && !node.data?.tokenized) return node;
+  // parses it with parse5 as normal. A tokenized tag is promoted as is, and so is a
+  // self-closing component, which parse5 would leave open.
+  if (!hasExpressionAttr(attributes) && !node.data?.tokenized && !isSelfClosingInlineComponent(tag, selfClosing)) {
+    return node;
+  }
 
   if (selfClosing) return toMdxJsxTextElement(tag, attributes, [], node.position);
 
@@ -139,10 +143,7 @@ const mdxishInlineMdxHtmlBlocks: Plugin<[{ safeMode?: boolean }?], Root> =
   (tree, file) => {
     const safeMode = !!opts.safeMode;
     const parseOpts: ParseAttributesOptions = { preserveExpressionsAsText: safeMode };
-    const footnotes: string[] = [];
-    visit(tree, 'footnoteDefinition', (def: FootnoteDefinition) => {
-      footnotes.push(def.identifier.toUpperCase());
-    });
+    const footnotes = collectFootnoteLabels(tree);
     const documentSource = getDocumentSource(file);
     const fragmentOptions: FragmentParseOptions = { documentSource, footnotes, phrasing: true, safeMode };
 
