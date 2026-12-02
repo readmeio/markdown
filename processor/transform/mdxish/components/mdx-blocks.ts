@@ -17,7 +17,6 @@ import { terminateHtmlFlowBlocks } from '../terminate-html-flow-blocks';
 import {
   containsMarkdownConstruct,
   findBalancedClosingTagIndex,
-  findComponentSiblingSpans,
   hasExpressionAttr,
   isMarkdownPromotableHtmlTag,
   isPascalCase,
@@ -86,13 +85,9 @@ function safeDeindent(text: string): string {
 const trimBlankEdges = (text: string): string =>
   text.replace(LEADING_BLANK_LINES_RE, '').replace(TRAILING_BLANK_LINES_RE, '');
 
-/** `parentNode.value` from `start` to `end`, with its surrounding whitespace dropped. */
-const trimmedFragmentFrom = (
-  parentNode: MarkdownFragment['parentNode'],
-  start: number,
-  end?: number,
-): MarkdownFragment => {
-  const text = parentNode.value.slice(start, end);
+/** The part of `parentNode.value` from `start`, with its surrounding whitespace dropped. */
+const trimmedFragmentFrom = (parentNode: MarkdownFragment['parentNode'], start: number): MarkdownFragment => {
+  const text = parentNode.value.slice(start);
   const rawText = text.trim();
   return { parentNode, offsetInParentNode: start + text.indexOf(rawText), rawText };
 };
@@ -133,36 +128,21 @@ const parseSibling = (
 };
 
 /**
- * Split an html node holding several top-level same-name components (e.g. `<A>…</A><A>…</A>`
- * on one line) into one html node each, parsing any markdown between them as siblings.
+ * Index in `contentAfterTag` of the closer the tokenizer depth-matched, so
+ * `<A>…</A><A>…</A>` splits at the first `</A>`. Untokenized nodes fall back to the last closer.
  */
-const splitComponentSiblings = (
-  node: Html,
-  { tag, contentAfterTag }: { contentAfterTag: string; tag: string },
-  safeMode: boolean,
-  documentSource: string,
-  promoted: WeakSet<Node>,
-): RootContent[] | undefined => {
-  const siblings = findComponentSiblingSpans(contentAfterTag, tag);
-  if (!siblings.length) return undefined;
-
-  const parentNode = { position: node.position, value: node.value };
-  const contentStart = node.value.trimEnd().length - contentAfterTag.length;
-  const toDocumentPosition = createNodeValueToDocumentMapper(parentNode, documentSource);
-  return siblings.flatMap((sibling, siblingIndex) => {
-    const start = siblingIndex ? contentStart + sibling.start : 0;
-    const end = contentStart + sibling.end;
-    const next = siblings[siblingIndex + 1];
-    const component = {
-      ...node,
-      value: node.value.slice(start, end),
-      position: toDocumentPosition?.(start, end),
-    } satisfies Html;
-    const gap = trimmedFragmentFrom(parentNode, end, next ? contentStart + next.start : undefined);
-    const gapNodes = gap.rawText ? parseMdChildren(gap, safeMode, documentSource) : [];
-    gapNodes.forEach(gapNode => promoted.add(gapNode));
-    return [component, ...gapNodes];
-  });
+const componentClosingTagIndex = (
+  node: Pick<Html, 'data' | 'value'>,
+  contentAfterTag: string,
+  bodyStart: number,
+  closingTagStr: string,
+): number => {
+  const { trailingLength } = node.data ?? {};
+  if (trailingLength !== undefined) {
+    const index = node.value.length - trailingLength - closingTagStr.length - bodyStart;
+    if (index >= 0 && contentAfterTag.startsWith(closingTagStr, index)) return index;
+  }
+  return contentAfterTag.lastIndexOf(closingTagStr);
 };
 
 interface ComponentNodeOptions {
@@ -258,16 +238,6 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, documentSource:
     const parsed = parseTag(trimmed, parseOpts);
     if (!parsed) return;
 
-    if (isPascalCase(parsed.tag) && !parsed.selfClosing && !GENERIC_MDX_COMPONENT_EXCLUDED_TAGS.has(parsed.tag)) {
-      const replacements = splitComponentSiblings(node as Html, parsed, safeMode, documentSource, promoted);
-      if (replacements) {
-        parent.children.splice(index, 1, ...replacements);
-        // The first replacement is now a lone component; promote it like any other.
-        processChildNode(parent, index);
-        return;
-      }
-    }
-
     const { tag, attributes, selfClosing, contentAfterTag = '' } = parsed;
 
     // Offsets so consumed-length math maps back onto the node's real source.
@@ -335,7 +305,9 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, documentSource:
     }
 
     // Case 2: Self-contained block (closing tag in content)
-    const closingTagIndex = isPlainLowercaseHtml ? plainClosingTagIndex : contentAfterTag.lastIndexOf(closingTagStr);
+    const closingTagIndex = isPlainLowercaseHtml
+      ? plainClosingTagIndex
+      : componentClosingTagIndex(node, contentAfterTag, bodyStart, closingTagStr);
     if (closingTagIndex >= 0) {
       // Left as authored: parseMdChildren needs the original columns to dedent by, and
       // it clears the blank edges itself.

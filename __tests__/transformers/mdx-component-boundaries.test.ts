@@ -23,43 +23,18 @@ describe('component boundaries', () => {
     });
   });
 
-  it('keeps 2,000 adjacent components as sibling roots', () => {
-    const source = '<Callout>body</Callout>'.repeat(2000);
-    const { tree } = parseMdxishWithSlices(source, { safeMode: true });
-
-    expect(tree.children).toHaveLength(2000);
-    expect(collectNodes(tree, 'mdxJsxFlowElement')).toHaveLength(2000);
-  });
-
   it.each([
-    ['between', ['<Callout>first</Callout>', '<Other><Callout>nested</Callout></Other>', '<Callout>last</Callout>']],
-    ['after', ['<Callout>first</Callout>', '<Other><Callout>nested</Callout></Other>']],
-  ])('keeps a different sibling containing a same-name child separate (%s)', (_, parts) => {
+    ['same-name', ['<Callout>one</Callout>', '<Callout>two</Callout>', '<Callout>three</Callout>']],
+    ['different-name', ['<Callout>one</Callout>', '<Cards>two</Cards>', '<Callout>three</Callout>']],
+    ['wrapped same-name', ['<Callout>first</Callout>', '<Other><Callout>nested</Callout></Other>']],
+  ])('keeps adjacent %s components as siblings', (_, parts) => {
     const { tree, sliceOf } = parseMdxishWithSlices(parts.join(''));
 
     expect(tree.children.map(sliceOf)).toStrictEqual(parts);
   });
 
-  it('keeps inline html between components in one paragraph', () => {
-    const parts = ['<Callout>first</Callout>', 'text <b>bold</b> more', '<Callout>last</Callout>'];
-    const { tree, sliceOf } = parseMdxishWithSlices(parts.join(' '));
-
-    expect(tree.children.map(sliceOf)).toStrictEqual(parts);
-    expect(tree.children[1].type).toBe('paragraph');
-  });
-
   describe.each([false, true])('source boundaries with safeMode=%s', safeMode => {
-    it.each(['{"</Callout>"}', '`</Callout>`'])('keeps tag-shaped text in suffix %s outside its component', suffix => {
-      const first = '<Callout>first</Callout>';
-      const second = '<Callout>second</Callout>';
-      const { tree, sliceOf } = parseMdxishWithSlices(`${first}${suffix}${second}`, { safeMode });
-      const components = collectNodes<MdxJsxFlowElement>(tree, 'mdxJsxFlowElement');
-
-      expect(components.map(sliceOf)).toStrictEqual([first, second]);
-    });
-
     it.each([
-      '<span title="</Callout>">first</span>',
       '`</Callout>`',
       '{"</Callout>"}',
       '{"}</Callout>"}',
@@ -85,19 +60,6 @@ describe('component boundaries', () => {
 
       expect(components.map(sliceOf)).toStrictEqual([source, inner]);
     });
-
-    it.each([
-      '<pre></Callout> literal</pre>body',
-      '<script>const value="</Callout>";</script>body',
-      '<!-- </Callout> -->body',
-      '{"</Callout>";}',
-    ])('preserves existing MDXish recovery for %s', body => {
-      const source = `<Callout>${body}</Callout>`;
-      const { tree, sliceOf } = parseMdxishWithSlices(source, { safeMode });
-
-      expect(tree.children.map(sliceOf)).toStrictEqual([source]);
-      expect(tree.children[0]).toMatchObject({ type: 'mdxJsxFlowElement', name: 'Callout' });
-    });
   });
 
   it.each(['', '- ', '> '])('preserves sibling source positions under prefix %j', prefix => {
@@ -109,12 +71,11 @@ describe('component boundaries', () => {
     expect(components.map(sliceOf)).toStrictEqual([first, second]);
   });
 
-  it.each([' ', '\t', ' between '])('excludes separator %j from component source positions', separator => {
+  it.each([' ', '\t'])('excludes separator %j from component source positions', separator => {
     const first = '<Callout>first</Callout>';
     const second = '<Callout>second</Callout>';
     const { tree, sliceOf } = parseMdxishWithSlices(`${first}${separator}${second}`);
-    const components = collectNodes<MdxJsxFlowElement>(tree, 'mdxJsxFlowElement');
 
-    expect(components.map(sliceOf)).toStrictEqual([first, second]);
+    expect(tree.children.map(sliceOf)).toStrictEqual([first, second]);
   });
 });

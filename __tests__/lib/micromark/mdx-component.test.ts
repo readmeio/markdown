@@ -170,6 +170,24 @@ describe('mdxComponent tokenizer', () => {
     });
   });
 
+  // RM-19076: the transformer splits at this length instead of re-finding the closer.
+  describe('flow: content trailing the closer', () => {
+    it.each([
+      ['<Callout>a</Callout><Callout>b</Callout>', '<Callout>b</Callout>'],
+      ['<Callout>a `</Callout>`</Callout> rest', ' rest'],
+      ['<Callout>\na\n</Callout><Callout>b</Callout>', '<Callout>b</Callout>'],
+    ])('records the length of %j after its closer', (doc, trailing) => {
+      const [node] = collectNodes<Html>(parseMdast(doc), 'html');
+      expect(node.value).toBe(doc);
+      expect(node.data?.trailingLength).toBe(trailing.length);
+    });
+
+    it('records nothing when the closer ends the line', () => {
+      const [node] = collectNodes<Html>(parseMdast('<Callout>a</Callout>'), 'html');
+      expect(node.data?.trailingLength).toBeUndefined();
+    });
+  });
+
   describe('text: inline form', () => {
     it.each([
       ['a code span', 'Hi <Anchor href={x}>a `</Anchor>` b</Anchor> c', '<Anchor href={x}>a `</Anchor>` b</Anchor>'],
