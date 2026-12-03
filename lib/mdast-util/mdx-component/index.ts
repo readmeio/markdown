@@ -5,6 +5,12 @@ function enterMdxComponent(this: CompileContext, token: Parameters<Handle>[0]): 
   this.enter({ type: 'html', value: '' } as Html, token);
 }
 
+// Lets the component transformer split at the tokenizer's closer instead of re-finding it.
+function exitMdxComponentTrailing(this: CompileContext, token: Parameters<Handle>[0]): void {
+  const node = this.stack[this.stack.length - 1] as Html;
+  node.data = { ...node.data, trailingLength: this.sliceSerialize(token).length };
+}
+
 function exitMdxComponent(this: CompileContext, token: Parameters<Handle>[0]): void {
   const node = this.stack[this.stack.length - 1] as Html;
   node.value = this.sliceSerialize(token);
@@ -31,6 +37,7 @@ export function mdxComponentFromMarkdown(): FromMarkdownExtension {
     },
     exit: {
       mdxComponent: exitMdxComponent,
+      mdxComponentTrailing: exitMdxComponentTrailing,
     },
   };
 }
