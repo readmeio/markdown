@@ -1,7 +1,7 @@
 import type { MdxJsxFlowElement } from 'mdast-util-mdx-jsx';
 
 import { renderFixture } from '../../lib/render-fixture';
-import { collectNodes, parseMdxishWithSlices } from '../helpers';
+import { collectNodes, parseMdxishWithSlices, roundTripMdxish } from '../helpers';
 
 const context = { components: [], glossary: [], variables: { defaults: [], user: {} } };
 
@@ -44,6 +44,8 @@ describe('component boundaries', () => {
       '<Callout>nested</Callout>',
       'Hi <<name>>',
       'see <<glossary:term>>',
+      'a <!-- </Callout> -->',
+      '\na <!--\n</Callout>\n-->\n',
     ])('preserves the first component containing %s', body => {
       const first = `<Callout>${body}</Callout>`;
       const second = '<Callout>sibling</Callout>';
@@ -61,6 +63,16 @@ describe('component boundaries', () => {
       expect(components.map(sliceOf)).toStrictEqual([source, inner]);
     });
   });
+
+  it.each(['<Callout>a <!-- </Callout> --></Callout>', '<Callout>\na <!-- </Callout> -->\n</Callout>'])(
+    'keeps a commented-out closer inside %j on render and save',
+    source => {
+      const { html } = renderFixture(source, context, 'mdxish');
+
+      expect(html).toContain('<p>a </p></blockquote>');
+      expect(roundTripMdxish(source)).toBe('<Callout>\n  a <!-- </Callout> -->\n</Callout>\n');
+    },
+  );
 
   it.each(['', '- ', '> '])('preserves sibling source positions under prefix %j', prefix => {
     const first = '<Callout>first</Callout>';

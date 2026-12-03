@@ -176,6 +176,11 @@ describe('mdxComponent tokenizer', () => {
       ['<Callout>a</Callout><Callout>b</Callout>', '<Callout>b</Callout>'],
       ['<Callout>a `</Callout>`</Callout> rest', ' rest'],
       ['<Callout>\na\n</Callout><Callout>b</Callout>', '<Callout>b</Callout>'],
+      ['<Callout>a <!-- </Callout> --></Callout> rest', ' rest'],
+      ['<Callout>a <!--\n</Callout>\n--></Callout> rest', ' rest'],
+      ['<Callout><!--></Callout> rest', ' rest'],
+      ['<Callout><!---></Callout> rest', ' rest'],
+      ['<Callout>a <!-- </Callout> rest', ' rest'],
     ])('records the length of %j after its closer', (doc, trailing) => {
       const [node] = collectNodes<Html>(parseMdast(doc), 'html');
       expect(node.value).toBe(doc);

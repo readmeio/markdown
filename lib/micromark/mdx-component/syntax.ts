@@ -418,6 +418,12 @@ function createTokenize(mode: 'flow' | 'text') {
         return bodyAngleRun;
       }
 
+      // A tag inside `<!-- … -->` is commented out, so it must not close or nest this one.
+      if (code === codes.exclamationMark) {
+        atLineStart = false;
+        return regions.htmlComment(code, body);
+      }
+
       if (code === codes.slash) {
         if (onOpenerLine) openerLineCloses += 1;
         effects.consume(code);
