@@ -61,10 +61,31 @@ describe('overridable anchors', () => {
       expect(link).toHaveAttribute('href', '/docs/aiagent');
     });
 
-    it('leaves an anchor whose href only comes from spread props alone', () => {
-      const link = renderAnchor(toContent(card('<a {...rest}>Agent</a>'), host));
+    it('renders an anchor whose href comes from spread props as the host link', () => {
+      const doc = 'export const Card = props => <a {...props}>Agent</a>;\n\n<Card href="/docs/aiagent" />\n';
+      const link = renderAnchor(toContent(doc, host));
+
+      expect(link).toHaveAttribute('href', '/zh/docs/aiagent');
+    });
+
+    it.each(['null', 'undefined'])('renders a plain anchor when the href is %s', href => {
+      const link = renderAnchor(toContent(card(`<a href={${href}}>Agent</a>`), host));
 
       expect(link).not.toHaveAttribute('data-host-link');
+      expect(link).not.toHaveAttribute('href');
+    });
+
+    it('does not crash on a null href when the host has no link component', () => {
+      const link = renderAnchor(toContent(card('<a href={null}>Agent</a>')));
+
+      expect(link).toHaveTextContent('Agent');
+    });
+
+    it('applies the host link once when the component is used in an expression', () => {
+      const doc = 'export const Card = () => <a href="/docs/aiagent">Agent</a>;\n\n{<Card />}\n';
+      const link = renderAnchor(toContent(doc, host));
+
+      expect(link).toHaveAttribute('href', '/zh/docs/aiagent');
     });
   });
 

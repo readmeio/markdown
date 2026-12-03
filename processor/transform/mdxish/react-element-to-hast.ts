@@ -7,6 +7,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { isPlainObject, styleObjectToCssText } from './style-object-to-css';
 
+const INTRINSIC_TAG = Symbol('intrinsicTag');
+
+/** Wraps a component so `reactElementToHast` keeps it as the intrinsic `tagName`, leaving the component to the final render. */
+export const rendersAs = <Props extends object>(tagName: string, Component: React.ComponentType<Props>) =>
+  Object.assign((props: Props) => React.createElement(Component, props), { [INTRINSIC_TAG]: tagName });
+
+const intrinsicTagOf = (type: unknown): string | undefined => {
+  if (typeof type === 'string') return type;
+  return typeof type === 'function' ? (type as { [INTRINSIC_TAG]?: string })[INTRINSIC_TAG] : undefined;
+};
+
 // React props that never map to an HTML/hast attribute.
 const RESERVED_PROPS = new Set(['children', 'key', 'ref']);
 
@@ -71,7 +82,8 @@ export function reactElementToHast(node: unknown): ElementContent[] {
   // Resolve function components to their rendered output so the tree is plain intrinsic
   // elements. If invoking it directly throws (e.g. it uses hooks, which need React's own
   // render context), fall back to React's renderer for just this subtree.
-  if (typeof type === 'function') {
+  const tagName = intrinsicTagOf(type);
+  if (!tagName && typeof type === 'function') {
     try {
       return reactElementToHast((type as (componentProps: unknown) => unknown)(props));
     } catch {
@@ -81,11 +93,11 @@ export function reactElementToHast(node: unknown): ElementContent[] {
 
   // Non-intrinsic, non-callable element types — `React.memo`, `React.forwardRef`,
   // `Context.Provider`/`Consumer`, `React.lazy` — have no `type` we can resolve ourselves.
-  if (typeof type !== 'string') return renderFallbackHtml(node);
+  if (!tagName) return renderFallbackHtml(node);
 
   const mdxJsxNode: MdxJsx = {
     type: 'mdx-jsx',
-    tagName: type,
+    tagName,
     properties: propsToHastProperties(props),
     children: reactElementToHast(props.children),
   };

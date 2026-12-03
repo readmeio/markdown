@@ -11,10 +11,11 @@ import React from 'react';
 import { visit } from 'unist-util-visit';
 
 import { exportComponentsForRehype } from '../../../lib/utils/mdxish/mdxish-render-utils';
-import { MDXISH_COMPONENTS, overrideMdxishAnchors } from '../../plugin/overridable-anchors';
+import { MDXISH_ANCHOR, overrideMdxishAnchors } from '../../plugin/overridable-anchors';
 import { stripJsxTags } from '../../plugin/strip-tags';
 import { evaluate, isMDXEsm } from '../../utils';
 
+import { rendersAs } from './react-element-to-hast';
 import { collectImportValues } from './resolve-esm-imports';
 
 export type MdxishScope = Record<string, unknown>;
@@ -146,7 +147,7 @@ const evaluateExports: Plugin<[Options?], Root> = (opts?: Options) => (tree: Roo
     // Use react to compile JSX codes
     const evaluatedExports = evaluate(`(() => { ${source}\nreturn { ${exportNames.join(', ')} }; })()`, {
       React,
-      [MDXISH_COMPONENTS]: exportComponentsForRehype(opts?.components ?? {}),
+      [MDXISH_ANCHOR]: rendersAs('a', exportComponentsForRehype(opts?.components ?? {}).a),
       ...importValues,
     }) as Record<string, unknown>;
 

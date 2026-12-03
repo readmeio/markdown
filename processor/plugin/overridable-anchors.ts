@@ -1,4 +1,4 @@
-import type { CallExpression, Expression, Node as EstreeNode, Program } from 'estree';
+import type { CallExpression, Expression, Node as EstreeNode, Pattern, Program } from 'estree';
 import type { Plugin } from 'unified';
 
 import { isEstreeNode, JSX_FACTORIES } from './strip-tags';
@@ -7,7 +7,9 @@ import { isEstreeNode, JSX_FACTORIES } from './strip-tags';
 const MDX_PROVIDER = '_provideComponents';
 
 /** The binding mdxish evaluates exports with, named so an author's own export can't shadow it. */
-export const MDXISH_COMPONENTS = '__mdxishComponents';
+export const MDXISH_ANCHOR = '__mdxishAnchor';
+
+const PROPS = '_anchorProps';
 
 const identifier = (name: string): Expression => ({ type: 'Identifier', name });
 
@@ -26,28 +28,65 @@ const isCreateElement = (callee: CallExpression['callee']) =>
   callee.property.type === 'Identifier' &&
   callee.property.name === 'createElement';
 
-const hasProp = (props: CallExpression['arguments'][number] | undefined, name: string) =>
-  props?.type === 'ObjectExpression' &&
+const hasRef = (props: CallExpression['arguments'][number]) =>
+  props.type === 'ObjectExpression' &&
   props.properties.some(
     prop =>
       prop.type === 'Property' &&
       !prop.computed &&
-      ((prop.key.type === 'Identifier' && prop.key.name === name) ||
-        (prop.key.type === 'Literal' && prop.key.value === name)),
+      ((prop.key.type === 'Identifier' && prop.key.name === 'ref') ||
+        (prop.key.type === 'Literal' && prop.key.value === 'ref')),
   );
 
 /**
- * Matches a compiled literal `<a href>`: `_jsx('a', …)` from MDX or `React.createElement('a', …)` from mdxish.
+ * Matches a compiled literal `<a>`: `_jsx('a', …)` from MDX or `React.createElement('a', …)` from mdxish.
  *
- * Anchors without an `href` (jump targets) or with a `ref` (link components don't forward it) are left alone.
+ * Anchors with a `ref` are left alone because link components don't forward it.
  */
-const isLinkCall = (node: EstreeNode): node is CallExpression => {
+const isAnchorCall = (node: EstreeNode): node is CallExpression => {
   if (node.type !== 'CallExpression') return false;
   const { callee } = node;
   const isFactory = (callee.type === 'Identifier' && JSX_FACTORIES.has(callee.name)) || isCreateElement(callee);
   const [tag, props] = node.arguments;
 
-  return isFactory && tag?.type === 'Literal' && tag.value === 'a' && hasProp(props, 'href') && !hasProp(props, 'ref');
+  return isFactory && tag?.type === 'Literal' && tag.value === 'a' && !!props && !hasRef(props);
+};
+
+/**
+ * Rewrites `factory('a', props, …)` in place so the tag is picked once the props are known.
+ *
+ * @example
+ * _jsx('a', { href })  →  (_anchorProps => _jsx(_anchorProps.href == null ? 'a' : Link, _anchorProps))({ href })
+ */
+const pickTagAtRuntime = (call: CallExpression, link: Expression) => {
+  const [, props, ...rest] = call.arguments;
+  const hasNoHref: Expression = {
+    type: 'BinaryExpression',
+    operator: '==',
+    left: {
+      type: 'MemberExpression',
+      object: identifier(PROPS),
+      property: identifier('href'),
+      computed: false,
+      optional: false,
+    },
+    right: { type: 'Literal', value: null },
+  };
+  const tag: Expression = {
+    type: 'ConditionalExpression',
+    test: hasNoHref,
+    consequent: { type: 'Literal', value: 'a' },
+    alternate: link,
+  };
+  const inner: CallExpression = { ...call, arguments: [tag, identifier(PROPS), ...rest] };
+
+  call.callee = {
+    type: 'ArrowFunctionExpression',
+    params: [identifier(PROPS) as Pattern],
+    body: inner,
+    expression: true,
+  };
+  call.arguments = [props];
 };
 
 const walk = (node: EstreeNode, visitor: (node: EstreeNode) => void) => {
@@ -60,10 +99,10 @@ const walk = (node: EstreeNode, visitor: (node: EstreeNode) => void) => {
   });
 };
 
-/** Renders literal `<a href>` tags through the component map's `a`, the way markdown links already are. */
+/** Renders literal `<a>` tags that have an `href` through the host's link component, the way markdown links already are. */
 export const overrideAnchors = (program: Program, lookup: () => Expression): Program => {
   walk(program, node => {
-    if (isLinkCall(node)) node.arguments[0] = lookup();
+    if (isAnchorCall(node)) pickTagAtRuntime(node, lookup());
   });
   return program;
 };
@@ -89,6 +128,6 @@ export const recmaOverridableAnchors: Plugin<[], Program> = () => tree => {
   }));
 };
 
-/** `overrideAnchors` for mdxish exports, which are evaluated with the component map bound to `MDXISH_COMPONENTS`. */
+/** `overrideAnchors` for mdxish exports, which are evaluated with the host link bound to `MDXISH_ANCHOR`. */
 export const overrideMdxishAnchors = (program: Program): Program =>
-  overrideAnchors(program, () => anchorFrom(identifier(MDXISH_COMPONENTS)));
+  overrideAnchors(program, () => identifier(MDXISH_ANCHOR));
