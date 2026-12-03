@@ -1,3 +1,4 @@
+import type { CustomComponents } from '../../../types';
 import type { Declaration, ImportDeclaration, Pattern, Program } from 'estree';
 import type { Root } from 'mdast';
 import type { MdxjsEsm } from 'mdast-util-mdx';
@@ -9,6 +10,8 @@ import { toJs } from 'estree-util-to-js';
 import React from 'react';
 import { visit } from 'unist-util-visit';
 
+import { exportComponentsForRehype } from '../../../lib/utils/mdxish/mdxish-render-utils';
+import { MDXISH_COMPONENTS, overrideMdxishAnchors } from '../../plugin/overridable-anchors';
 import { stripJsxTags } from '../../plugin/strip-tags';
 import { evaluate, isMDXEsm } from '../../utils';
 
@@ -62,6 +65,8 @@ const collectExportNames = (declaration: Declaration): string[] => {
 };
 
 interface Options {
+  /** The page's component map, whose `a` renders literal `<a>` tags in exports. */
+  components?: CustomComponents;
   /** Drop `STRIPPED_TAG_NAMES` JSX from the exported code before it is evaluated. */
   sanitize?: boolean;
 }
@@ -131,6 +136,7 @@ const evaluateExports: Plugin<[Options?], Root> = (opts?: Options) => (tree: Roo
     const program: Program = { type: 'Program', sourceType: 'module', body: programBody };
     if (opts?.sanitize) stripJsxTags(program);
     buildJsx(program, { runtime: 'classic', pragma: 'React.createElement', pragmaFrag: 'React.Fragment' });
+    overrideMdxishAnchors(program);
     const { value: source } = toJs(program);
 
     // Make sure import values are available in the scope
@@ -140,6 +146,7 @@ const evaluateExports: Plugin<[Options?], Root> = (opts?: Options) => (tree: Roo
     // Use react to compile JSX codes
     const evaluatedExports = evaluate(`(() => { ${source}\nreturn { ${exportNames.join(', ')} }; })()`, {
       React,
+      [MDXISH_COMPONENTS]: exportComponentsForRehype(opts?.components ?? {}),
       ...importValues,
     }) as Record<string, unknown>;
 

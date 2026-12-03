@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 
 import MdxSyntaxError from '../errors/mdx-syntax-error';
 import hardBreaksPlugin from '../processor/plugin/hard-breaks';
+import { recmaOverridableAnchors } from '../processor/plugin/overridable-anchors';
 import { recmaStripTags, rehypeStripTags } from '../processor/plugin/strip-tags';
 import { rehypeToc } from '../processor/plugin/toc';
 import {
@@ -108,7 +109,7 @@ const compile = (
     rehypePlugins.push([rehypeSanitize, sanitizeSchema]);
   }
 
-  const recmaPlugins: PluggableList = [...(userRecmaPlugins ?? [])];
+  const recmaPlugins: PluggableList = [recmaOverridableAnchors, ...(userRecmaPlugins ?? [])];
 
   // In `mdx` format a literal <script> parses as JSX rather than raw HTML, so it
   // bypasses sanitization entirely — strip it in every format. Must stay last:

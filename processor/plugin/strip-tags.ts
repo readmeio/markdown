@@ -52,7 +52,7 @@ export const rehypeStripTags = (): Transformer<Root, Root> => {
 };
 
 /** The automatic-runtime factories MDX compiles JSX into. */
-const JSX_FACTORIES = new Set(['_jsx', '_jsxs', '_jsxDEV']);
+export const JSX_FACTORIES = new Set(['_jsx', '_jsxs', '_jsxDEV']);
 
 /**
  * Matches raw JSX and compiled `_jsx('tag', …)` calls. MDX may rewrite literal
@@ -88,7 +88,7 @@ const isStrippedJsxElement = (node: EstreeNode): boolean => {
   return false;
 };
 
-const isEstreeNode = (value: unknown): value is EstreeNode =>
+export const isEstreeNode = (value: unknown): value is EstreeNode =>
   typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string';
 
 const nullLiteral = (): EstreeNode => ({ type: 'Literal', value: null });
