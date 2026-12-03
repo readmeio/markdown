@@ -1,5 +1,4 @@
 @import '../../styles/mixins/when-color-mode-dark.scss';
-@import '../Icon/emoji-size';
 
 @mixin callout($l-offset: 1.25rem) {
   --Callout-bg: var(--background);
@@ -218,12 +217,8 @@
   // `var(--emoji)` invalidates this when `--emoji: unset` hides the emoji, so an icon-font `::before`
   // keeps the line height it inherits.
   span#{&}-icon {
+    --Icon-emoji-size: var(--emoji, 0px);
     line-height: calc(var(--emoji-line-height) + 0 * var(--emoji));
-
-    // Scales `--emoji` rather than replacing it, so Font Awesome `<i>` icons and custom sizes keep theirs.
-    @supports #{$webkit-only} {
-      font-size: webkit-emoji-size(var(--emoji, 0px));
-    }
   }
   span#{&}-icon::before {
     content: var(--icon);

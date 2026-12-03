@@ -1,12 +1,9 @@
 @import './emoji-size';
 
+// Components set `--Icon-emoji-size` for their emoji icon instead of `font-size`. The `span` beats
+// a component's own single-class `font-size` rule, so the WebKit shrink still applies.
 @supports #{$webkit-only} {
-  :root {
-    --Icon-emoji-size: #{webkit-emoji-size(1em)};
+  span.Icon-emoji {
+    font-size: webkit-emoji-size(var(--Icon-emoji-size, 1em));
   }
-}
-
-// Zero specificity so components that size their own icon (e.g. callouts) win.
-:where(.Icon-emoji) {
-  font-size: var(--Icon-emoji-size, 1em);
 }
