@@ -1,4 +1,5 @@
 @import '../../styles/mixins/when-color-mode-dark.scss';
+@import '../Icon/emoji-size';
 
 @mixin callout($l-offset: 1.25rem) {
   --Callout-bg: var(--background);
@@ -205,6 +206,15 @@
   }
   // Emoji icons render as <span>; Font Awesome icons render as <i> and manage their
   // own ::before/::after pseudo-elements. Only apply the legacy icon-font ::before to spans.
+  span#{&}-icon {
+    --Icon-emoji-size: var(--emoji, 0px);
+
+    // Keep the unshrunk emoji's line box (the callout's `1lh`) so WebKit places it like other engines.
+    // `var(--emoji)` drops this when `--emoji: unset` hides the emoji, so the icon-font `::before` stays put.
+    @supports #{$webkit-only} {
+      line-height: calc(1lh + 0 * var(--emoji));
+    }
+  }
   span#{&}-icon::before {
     content: var(--icon);
     font-family: var(--icon-font);
