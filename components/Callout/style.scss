@@ -1,4 +1,5 @@
 @import '../../styles/mixins/when-color-mode-dark.scss';
+@import '../Icon/emoji-size';
 
 @mixin callout($l-offset: 1.25rem) {
   --Callout-bg: var(--background);
@@ -196,17 +197,8 @@
   }
 }
 
-// Registered so `em` resolves on the callout rather than on the (possibly shrunk) emoji icon.
-@property --emoji-line-height {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
 @mixin calloutCustomIcons($R: callout) {
   --emoji: 1em;
-  // Match the title's line box (1.25em × 1.25), so an emoji shrunk for WebKit still lines up with the title.
-  --emoji-line-height: 1.5625em;
   --icon-font: var(--fa-style-family, 'Font Awesome 6 Pro', FontAwesome);
   &-icon {
     font-size: var(--emoji, 0);
@@ -214,11 +206,14 @@
   }
   // Emoji icons render as <span>; Font Awesome icons render as <i> and manage their
   // own ::before/::after pseudo-elements. Only apply the legacy icon-font ::before to spans.
-  // `var(--emoji)` invalidates this when `--emoji: unset` hides the emoji, so an icon-font `::before`
-  // keeps the line height it inherits.
   span#{&}-icon {
     --Icon-emoji-size: var(--emoji, 0px);
-    line-height: calc(var(--emoji-line-height) + 0 * var(--emoji));
+
+    // Keep the unshrunk emoji's line box (the callout's `1lh`) so WebKit places it like other engines.
+    // `var(--emoji)` drops this when `--emoji: unset` hides the emoji, so the icon-font `::before` stays put.
+    @supports #{$webkit-only} {
+      line-height: calc(1lh + 0 * var(--emoji));
+    }
   }
   span#{&}-icon::before {
     content: var(--icon);
