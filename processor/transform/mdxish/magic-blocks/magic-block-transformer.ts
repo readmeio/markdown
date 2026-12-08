@@ -1,3 +1,4 @@
+import type { MagicBlockNode } from '../../../../lib/mdast-util/magic-block/types';
 /**
  * Unified plugin that transforms `magicBlock` MDAST nodes into final nodes.
  *
@@ -18,16 +19,15 @@ import type {
   RecipeJson,
   MagicBlockTransformerOptions,
 } from './types';
-import type { MagicBlockNode } from '../../../../lib/mdast-util/magic-block/types';
 import type { Root as HastRoot, Text as HastText, Element as HastElement, ElementContent } from 'hast';
 import type { Root as MdastRoot, RootContent, Parent, Paragraph, PhrasingContent } from 'mdast';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx-jsx';
 import type { Plugin } from 'unified';
+import type { Position } from 'unist';
 
 import { VARIABLE_REGEXP } from '@readme/variable';
 import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough';
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough';
-import { htmlBlockNames } from 'micromark-util-html-tag-name';
 import rehypeParse from 'rehype-parse';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
@@ -38,7 +38,7 @@ import { visit } from 'unist-util-visit';
 import { visitParents } from 'unist-util-visit-parents';
 
 import { FEATURES, mdxishExtensions } from '../../../../lib/micromark/mdxish-extensions';
-import { STANDARD_HTML_TAGS } from '../../../../utils/common-html-words';
+import { HTML_BLOCK_TAG_NAMES, STANDARD_HTML_TAGS } from '../../../../utils/common-html-words';
 import { toAttributes } from '../../../utils';
 import normalizeEmphasisAST from '../normalize-malformed-md-syntax';
 
@@ -146,9 +146,6 @@ const htmlStringifier = unified().use(rehypeStringify);
 const processBackslashEscapes = (text: string): string =>
   text.replace(/\\<([^>]*)>/g, '&lt;$1>').replace(/\\([<>|])/g, (_, c) => (c === '<' ? '&lt;' : c === '>' ? '>' : c));
 
-/** Block-level HTML tags that trigger CommonMark type 6 HTML blocks (condition 6). */
-const BLOCK_LEVEL_TAGS: ReadonlySet<string> = new Set(htmlBlockNames);
-
 const escapeInvalidTags = (str: string): string =>
   str.replace(HTML_TAG_RE, (match, tag, rest, offset, input) => {
     // Don't escape legacy variable syntax like <<var>> since we want to parse it
@@ -243,7 +240,7 @@ const separateBlockTagFromContent = (
   inlineChar?: string,
   nextLineChar?: string,
 ) => {
-  if (!BLOCK_LEVEL_TAGS.has(tag.toLowerCase())) return match;
+  if (!HTML_BLOCK_TAG_NAMES.has(tag.toLowerCase())) return match;
 
   const newlineCount = hardBreaks ? (match.match(NEWLINE_RE) ?? []).length : 0;
   const breaks = '<br>'.repeat(newlineCount);
@@ -259,8 +256,7 @@ const collapseHtmlBlockNewlines = (html: string, hardBreaks: boolean): string =>
   html.replace(hardBreaks ? NEWLINE_WITH_WHITESPACE_RE : BLANK_LINE_RE, '<br>');
 
 /** Escape a leading (possibly indented) `-`/`*`/`+` so cells don't become bullet lists. */
-const escapeLeadingListMarkers = (text: string): string =>
-  text.replace(/^([ \t]*)([-*+])(?=[ \t]|$)/gm, '$1\\$2');
+const escapeLeadingListMarkers = (text: string): string => text.replace(/^([ \t]*)([-*+])(?=[ \t]|$)/gm, '$1\\$2');
 
 /**
  * CommonMark doesn't process markdown inside HTML blocks -
@@ -291,11 +287,12 @@ const parseTableCell = (text: string, hardBreaks: boolean): MdastNode[] => {
     }
   });
 
-  const result = tree.children.length > 1
-    ? (tree.children as MdastNode[])
-    : tree.children.flatMap(n =>
-        n.type === 'paragraph' && 'children' in n ? (n.children as MdastNode[]) : [n as MdastNode],
-      );
+  const result =
+    tree.children.length > 1
+      ? (tree.children as MdastNode[])
+      : tree.children.flatMap(n =>
+          n.type === 'paragraph' && 'children' in n ? (n.children as MdastNode[]) : [n as MdastNode],
+        );
 
   return result;
 };
@@ -341,23 +338,24 @@ function transformMagicBlock(
   const { compatibilityMode = false, hardBreaks = true, safeMode = false } = options;
 
   // Handle empty data by returning placeholder nodes for known block types
-  // This allows the editor to show appropriate placeholder UI instead of nothing
+  // This allows the editor to show appropriate placeholder UI instead of nothing.
+  // Each is cloned, since every block's output gets that block's position.
   if (Object.keys(data).length < 1) {
     switch (blockType) {
       case 'image':
-        return [EMPTY_IMAGE_PLACEHOLDER];
+        return [structuredClone(EMPTY_IMAGE_PLACEHOLDER)];
       case 'embed':
-        return [EMPTY_EMBED_PLACEHOLDER];
+        return [structuredClone(EMPTY_EMBED_PLACEHOLDER)];
       case 'code':
-        return [EMPTY_CODE_PLACEHOLDER];
+        return [structuredClone(EMPTY_CODE_PLACEHOLDER)];
       case 'callout':
-        return [EMPTY_CALLOUT_PLACEHOLDER];
+        return [structuredClone(EMPTY_CALLOUT_PLACEHOLDER)];
       case 'parameters':
       case 'table':
-        return [EMPTY_TABLE_PLACEHOLDER];
+        return [structuredClone(EMPTY_TABLE_PLACEHOLDER)];
       case 'recipe':
       case 'tutorial-tile':
-        return [EMPTY_RECIPE_PLACEHOLDER];
+        return [structuredClone(EMPTY_RECIPE_PLACEHOLDER)];
       default:
         return [{ type: 'paragraph', children: [{ type: 'text', value: rawValue }] }];
     }
@@ -542,7 +540,11 @@ function transformMagicBlock(
 
       return [
         wrapPinnedBlocks(
-          { align: paramsJson.align ?? new Array(cols).fill('left'), children: tableChildren, type: 'table' },
+          {
+            align: paramsJson.align ?? Array.from({ length: cols }, () => 'left'),
+            children: tableChildren,
+            type: 'table',
+          },
           data,
         ),
       ];
@@ -660,6 +662,17 @@ const isWhitespacePhrasing = (node: PhrasingContent): boolean =>
   node.type === 'break' || (node.type === 'text' && !node.value.trim());
 
 /**
+ * Magic block output is built from JSON fields, whose offsets don't index the document, so
+ * every node takes the whole `[block:…]` range.
+ */
+const assignBlockPosition = (nodes: RootContent[], blockPosition: Position | undefined) =>
+  nodes.forEach(root =>
+    visit(root, node => {
+      node.position = blockPosition && { start: { ...blockPosition.start }, end: { ...blockPosition.end } };
+    }),
+  );
+
+/**
  * Unified plugin that transforms magicBlock nodes into final MDAST nodes.
  */
 const magicBlockTransformer: Plugin<[MagicBlockTransformerOptions?], MdastRoot> =
@@ -685,6 +698,7 @@ const magicBlockTransformer: Plugin<[MagicBlockTransformerOptions?], MdastRoot> 
         parent.children.splice(index, 1);
         return;
       }
+      assignBlockPosition(children, node.position);
 
       // If parent is a paragraph and we're inserting block nodes (which must not be in paragraphs)
       // it means we need to lift them out
@@ -724,8 +738,15 @@ const magicBlockTransformer: Plugin<[MagicBlockTransformerOptions?], MdastRoot> 
       const parentSiblingsAfter = parentParagraph.children.slice(nodePosition + 1);
 
       // Remove split-edge whitespace so lifted blocks do not render with extra blank lines.
-      while (parentSiblingsBefore.length > 0 && isWhitespacePhrasing(parentSiblingsBefore[parentSiblingsBefore.length - 1])) parentSiblingsBefore.pop();
-      while (parentSiblingsAfter.length > 0 && isWhitespacePhrasing(parentSiblingsAfter[0])) parentSiblingsAfter.shift();
+      while (
+        parentSiblingsBefore.length > 0 &&
+        isWhitespacePhrasing(parentSiblingsBefore[parentSiblingsBefore.length - 1])
+      ) {
+        parentSiblingsBefore.pop();
+      }
+      while (parentSiblingsAfter.length > 0 && isWhitespacePhrasing(parentSiblingsAfter[0])) {
+        parentSiblingsAfter.shift();
+      }
 
       const splitOffContentFromParent: RootContent[] = [...blockNodes];
       if (parentSiblingsAfter.length > 0) {

@@ -1,22 +1,26 @@
-import type { Node, Parent, RootContent } from 'mdast';
+import type { Html, Node, Parent, RootContent } from 'mdast';
 import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx-jsx';
 import type { Plugin } from 'unified';
 
 import { GENERIC_MDX_COMPONENT_EXCLUDED_TAGS, INLINE_ONLY_PARENT_TYPES } from '../../../../lib/constants';
 import { type ParseAttributesOptions, parseTag } from '../../../../lib/utils/mdxish/mdxish-component-tag-parser';
-import { createValueToSourceMapper } from '../../../utils';
-import { expandIndentToColumns, leadingIndent } from '../indentation';
-import { replaceInheritingReparseSource, stampReparseSource } from '../reparse-source';
+import { expandIndentToColumns, indentWidth, leadingIndent } from '../indentation';
+import {
+  createNodeValueToDocumentMapper,
+  getDocumentSource,
+  type MarkdownFragment,
+  reparseMarkdownFragment,
+} from '../parse-markdown-fragment';
 import { tableTags } from '../tables/utils';
 import { terminateHtmlFlowBlocks } from '../terminate-html-flow-blocks';
 
 import {
   containsMarkdownConstruct,
   findBalancedClosingTagIndex,
-  getInlineMdProcessor,
   hasExpressionAttr,
   isMarkdownPromotableHtmlTag,
   isPascalCase,
+  isSelfClosingInlineComponent,
   NESTED_TABLE_RE,
 } from './utils';
 
@@ -41,12 +45,22 @@ const hasNestedGenericComponentTag = (content: string): boolean =>
   [...content.matchAll(NESTED_COMPONENT_TAG_RE)].some(match => !GENERIC_MDX_COMPONENT_EXCLUDED_TAGS.has(match[1]));
 
 /**
+ * Remove `columns` of leading indent from each line. Expanding the indent to spaces first lets
+ * mixed tabs/spaces (and partial-tab remainders) strip cleanly while relative depth survives.
+ */
+const dedentLines = (lines: string[], columns: number): string[] =>
+  lines.map(line => {
+    const indent = leadingIndent(line);
+    return expandIndentToColumns(indent).slice(columns) + line.slice(indent.length);
+  });
+
+/**
  * Strip the shared leading indentation from a component body so it parses as it would at
  * column 0, e.g. `  <p>` / `   text` -> `<p>` / ` text`. Columns still shape parsing
  * (list/blockquote continuation, table rows, the mdxComponent claim gates), and relative
  * indentation is kept so genuinely deeper content still nests. We only strip when a line
- * reaches 4 columns; otherwise leading whitespace survives as text nodes, which mixed
- * component + HTML content needs.
+ * reaches 4 columns; shallower indents parse the same, and html blocks drop theirs after
+ * parsing (`stripHtmlBlockIndent`).
  *
  * Indentation is measured in CommonMark columns (tab = up to 4), matching micromark: a
  * char count (tab = 1) under-measures tab-indented bodies so they slip the gate (#1556).
@@ -62,14 +76,7 @@ function safeDeindent(text: string): string {
 
   if (maxIndent < 4 || minIndent === 0) return text;
 
-  // Expand each line's leading run to spaces before slicing so a shared indent of mixed
-  // tabs/spaces (and partial-tab remainders) strips cleanly while relative depth survives.
-  return lines
-    .map(line => {
-      const indent = leadingIndent(line);
-      return expandIndentToColumns(indent).slice(minIndent) + line.slice(indent.length);
-    })
-    .join('\n');
+  return dedentLines(lines, minIndent).join('\n');
 }
 
 /**
@@ -82,21 +89,45 @@ function safeDeindent(text: string): string {
 const trimBlankEdges = (text: string): string =>
   text.replace(LEADING_BLANK_LINES_RE, '').replace(TRAILING_BLANK_LINES_RE, '');
 
+/** The part of `parentNode.value` from `start`, with its surrounding whitespace dropped. */
+const trimmedFragmentFrom = (parentNode: MarkdownFragment['parentNode'], start: number): MarkdownFragment => {
+  const text = parentNode.value.slice(start);
+  const rawText = text.trim();
+  return { parentNode, offsetInParentNode: start + text.indexOf(rawText), rawText };
+};
+
+/**
+ * Html blocks keep their line's indent in `value` (CommonMark). A body under 4 columns skips
+ * `safeDeindent`, so strip it as a list item's container would and start the node at the `<`.
+ * A block with a line shallower than the first is left as is, so `<pre>` and `HTMLBlock`
+ * payloads keep their relative indent.
+ */
+const stripHtmlBlockIndent = (node: RootContent, documentSource: string) => {
+  if (node.type !== 'html') return;
+  const lines = node.value.split('\n');
+  const indent = indentWidth(lines[0]);
+  if (!indent) return;
+  if (lines.some(line => line.trim() && indentWidth(line) < indent)) return;
+
+  const contentStart = leadingIndent(lines[0]).length;
+  const start = createNodeValueToDocumentMapper(node, documentSource)?.(contentStart, contentStart).start;
+  if (start) node.position = { start, end: node.position.end };
+  node.value = dedentLines(lines, indent).join('\n');
+};
+
 /**
  * Parse component-body markdown into mdast children. Dedenting shifts columns and
  * stales the top-level `terminateHtmlFlowBlocks` decisions, so that one preprocessor
  * re-runs here; other column-anchored fixups (compact headings, tables) do not.
  */
-const parseMdChildren = (value: string, safeMode: boolean): RootContent[] => {
-  const reparseSource = terminateHtmlFlowBlocks(trimBlankEdges(safeDeindent(value)));
-  const parsed = getInlineMdProcessor({ safeMode }).parse(reparseSource);
+const parseMdChildren = (fragment: MarkdownFragment, safeMode: boolean, documentSource: string): RootContent[] => {
+  const textToParse = terminateHtmlFlowBlocks(trimBlankEdges(safeDeindent(fragment.rawText)));
+  const children = reparseMarkdownFragment(fragment, textToParse, { documentSource, safeMode });
   // Promote nested wrappers bottom-up so an outer wrapper sees markdown buried in a
   // child claimed whole (e.g. `<li>` in `<ol>`) before its containsMarkdownConstruct check (RM-17560).
   // eslint-disable-next-line @typescript-eslint/no-use-before-define -- mutually recursive; hoisted decl, safe at runtime
-  promoteComponentBlocks(parsed as Parent, safeMode, reparseSource);
-  const children = parsed.children || [];
-  // These children root a new coordinate space: their offsets index into `reparseSource`.
-  stampReparseSource(children, reparseSource);
+  promoteComponentBlocks({ type: 'root', children }, safeMode, documentSource);
+  children.forEach(child => stripHtmlBlockIndent(child, documentSource));
   return children;
 };
 
@@ -105,12 +136,37 @@ const parseMdChildren = (value: string, safeMode: boolean): RootContent[] => {
 // index-based walk then reaches these spliced siblings and the original children
 // they shift down, so no parent re-queue is needed. Each spliced subtree is marked
 // `promoted` so the walk doesn't redundantly re-descend into it (its html is gone).
-const parseSibling = (parent: Parent, index: number, sibling: string, safeMode: boolean, promoted: WeakSet<Node>) => {
-  const siblingNodes = parseMdChildren(sibling, safeMode) as Node[];
+const parseSibling = (
+  parent: Parent,
+  index: number,
+  sibling: MarkdownFragment,
+  safeMode: boolean,
+  documentSource: string,
+  promoted: WeakSet<Node>,
+) => {
+  const siblingNodes = parseMdChildren(sibling, safeMode, documentSource) as Node[];
   if (siblingNodes.length > 0) {
     (parent.children as Node[]).splice(index + 1, 0, ...siblingNodes);
     siblingNodes.forEach(siblingNode => promoted.add(siblingNode));
   }
+};
+
+/**
+ * Index in `contentAfterTag` of the closer the tokenizer depth-matched, so
+ * `<A>…</A><A>…</A>` splits at the first `</A>`. Untokenized nodes fall back to the last closer.
+ */
+const componentClosingTagIndex = (
+  node: Pick<Html, 'data' | 'value'>,
+  contentAfterTag: string,
+  bodyStart: number,
+  closingTagStr: string,
+): number => {
+  const { trailingLength } = node.data ?? {};
+  if (trailingLength !== undefined) {
+    const index = node.value.length - trailingLength - closingTagStr.length - bodyStart;
+    if (index >= 0 && contentAfterTag.startsWith(closingTagStr, index)) return index;
+  }
+  return contentAfterTag.lastIndexOf(closingTagStr);
 };
 
 interface ComponentNodeOptions {
@@ -127,11 +183,11 @@ const positionEndingAtConsumed = (
   nodePosition: Node['position'],
   value: string,
   consumedLength: number,
-  source: string | null,
+  documentSource: string,
 ): Node['position'] => {
-  const toSourcePoint = createValueToSourceMapper(nodePosition, value, source);
-  if (!nodePosition || !toSourcePoint) return nodePosition;
-  return { start: nodePosition.start, end: toSourcePoint(consumedLength) };
+  const toDocumentPosition = createNodeValueToDocumentMapper({ position: nodePosition, value }, documentSource);
+  if (!nodePosition || !toDocumentPosition) return nodePosition;
+  return { start: nodePosition.start, end: toDocumentPosition(0, consumedLength).end };
 };
 
 const createComponentNode = ({
@@ -182,7 +238,7 @@ const createComponentNode = ({
  * The opening tag, content, and closing tag are all captured in one HTML node
  * (guaranteed by the mdx-component tokenizer).
  */
-function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string | null): Parent {
+function promoteComponentBlocks(tree: Parent, safeMode: boolean, documentSource: string): Parent {
   const stack: Parent[] = [tree];
   const parseOpts: ParseAttributesOptions = { preserveExpressionsAsText: safeMode };
   // Subtrees a nested parseMdChildren already promoted wholesale (spliced siblings):
@@ -211,9 +267,14 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
     // Offsets so consumed-length math maps back onto the node's real source.
     const leadingWhitespace = value.length - value.trimStart().length;
     const openingTagEnd = trimmed.length - contentAfterTag.length;
+    const bodyStart = leadingWhitespace + openingTagEnd;
+    const parentNode = { position: node.position, value };
 
     // A block `<NoTranslate>` arrives here whole. An inline one stays with the inline pass.
-    const isBlockForm = !!node.data?.tokenized && !selfClosing && !INLINE_ONLY_PARENT_TYPES.has(parent.type);
+    // So does a self-closing one alone on a line, which parse5 would leave open.
+    const isBlockForm =
+      !INLINE_ONLY_PARENT_TYPES.has(parent.type) &&
+      (isSelfClosingInlineComponent(tag, selfClosing) || (!!node.data?.tokenized && !selfClosing));
     if (GENERIC_MDX_COMPONENT_EXCLUDED_TAGS.has(tag) && !isBlockForm) return; // owned by dedicated transformers
 
     const isPascal = isPascalCase(tag);
@@ -259,28 +320,32 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
         startPosition: node.position,
         // Without trailing content the whole node position is correct; with it, end at the tag.
         endPosition: remainingContent
-          ? positionEndingAtConsumed(node.position, value, leadingWhitespace + openingTagEnd, source)
+          ? positionEndingAtConsumed(node.position, value, bodyStart, documentSource)
           : node.position,
       });
-      replaceInheritingReparseSource(parent, index, [componentNode]);
+      parent.children.splice(index, 1, componentNode);
 
       if (remainingContent) {
-        parseSibling(parent, index, remainingContent, safeMode, promoted);
+        parseSibling(parent, index, trimmedFragmentFrom(parentNode, bodyStart), safeMode, documentSource, promoted);
       }
       return;
     }
 
     // Case 2: Self-contained block (closing tag in content)
-    const closingTagIndex = isPlainLowercaseHtml ? plainClosingTagIndex : contentAfterTag.lastIndexOf(closingTagStr);
+    const closingTagIndex = isPlainLowercaseHtml
+      ? plainClosingTagIndex
+      : componentClosingTagIndex(node, contentAfterTag, bodyStart, closingTagStr);
     if (closingTagIndex >= 0) {
       // Left as authored: parseMdChildren needs the original columns to dedent by, and
       // it clears the blank edges itself.
       const componentInnerContent = contentAfterTag.substring(0, closingTagIndex);
-      const contentAfterClose = contentAfterTag.substring(closingTagIndex + closingTagStr.length).trim();
+      const closeEnd = bodyStart + closingTagIndex + closingTagStr.length;
+      const contentAfterClose = value.slice(closeEnd).trim();
       let parsedChildren: MdxJsxFlowElement['children'] = [];
       if (componentInnerContent.trim()) {
         try {
-          parsedChildren = parseMdChildren(componentInnerContent, safeMode) as MdxJsxFlowElement['children'];
+          const body = { parentNode, offsetInParentNode: bodyStart, rawText: componentInnerContent };
+          parsedChildren = parseMdChildren(body, safeMode, documentSource) as MdxJsxFlowElement['children'];
         } catch (error) {
           // Plain HTML bodies can hold anything (e.g. stray braces the strict
           // expression parser rejects) — keep the node raw instead of throwing.
@@ -293,21 +358,13 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
       // phrasing content isn't spuriously block-wrapped.
       let unwrappedSoleParagraph = false;
       if (!isPascal && parsedChildren.length === 1 && parsedChildren[0].type === 'paragraph') {
-        const soleParagraph = parsedChildren[0];
-        parsedChildren = (soleParagraph as Parent).children as MdxJsxFlowElement['children'];
-        // The unwrap drops the stamped root, so its children inherit that coordinate space.
-        if (soleParagraph.data?.reparseSource) stampReparseSource(parsedChildren, soleParagraph.data.reparseSource);
+        parsedChildren = (parsedChildren[0] as Parent).children as MdxJsxFlowElement['children'];
         unwrappedSoleParagraph = true;
       }
       // Without trailing content the whole node position is correct; with it, end at the closing tag.
       let endPosition = node.position;
       if (contentAfterClose) {
-        endPosition = positionEndingAtConsumed(
-          node.position,
-          value,
-          leadingWhitespace + openingTagEnd + closingTagIndex + closingTagStr.length,
-          source,
-        );
+        endPosition = positionEndingAtConsumed(node.position, value, closeEnd, documentSource);
       }
       const componentNode = createComponentNode({
         tag,
@@ -316,7 +373,7 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
         startPosition: node.position,
         endPosition,
       });
-      replaceInheritingReparseSource(parent, index, [componentNode]);
+      parent.children.splice(index, 1, componentNode);
 
       // The unwrap reparented the children out of their paragraph, so re-walk them
       // since the children HTML may contain promotable syntax (e.g. `{…}`-attr tags)
@@ -328,7 +385,7 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
       // already promoted any components nested inside both sides, so the promoted
       // subtree itself needs no re-queue.
       if (contentAfterClose) {
-        parseSibling(parent, index, contentAfterClose, safeMode, promoted);
+        parseSibling(parent, index, trimmedFragmentFrom(parentNode, closeEnd), safeMode, documentSource, promoted);
       }
     }
   };
@@ -351,8 +408,7 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, source: string 
 const mdxishMdxComponentBlocks: Plugin<[{ safeMode?: boolean }?], Parent> =
   (opts = {}) =>
   (tree, file) => {
-    const source: string | null = file?.value ? String(file.value) : null;
-    return promoteComponentBlocks(tree, !!opts.safeMode, source);
+    return promoteComponentBlocks(tree, !!opts.safeMode, getDocumentSource(file));
   };
 
 export default mdxishMdxComponentBlocks;

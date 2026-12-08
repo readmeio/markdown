@@ -1,4 +1,5 @@
 import htmlTags from 'html-tags';
+import { htmlBlockNames } from 'micromark-util-html-tag-name';
 import { html as parse5Html } from 'parse5';
 import reactHtmlAttributes from 'react-html-attributes';
 import { allProps as reactNativeStylingProps } from 'react-native-known-styling-properties';
@@ -112,20 +113,22 @@ const NON_STANDARD_TAGS = new Set<string>([
 /**
  * Standard HTML tags list.
  * A use case of this is to differentiate custom components tag vs standard HTML tags.
- * 
+ *
  * Unioned from:
  * - `html-tags`: All modern spec HTML elements
  * - parse5's `TAG_NAMES`: Elements the HTML tree-construction algorithm has to special-case
  *   This includes obsolete tags that are still rendered by browsers.
- * - NON_STANDARD_TAGS: We've had to filter because currently parse5's `TAG_NAMES` set over-enumerates 
+ * - NON_STANDARD_TAGS: We've had to filter because currently parse5's `TAG_NAMES` set over-enumerates
  *   tags that are not actually standard HTML tags. It also allows custom tags to be filtered out.
  */
-export const STANDARD_HTML_TAGS: Set<string> = new Set([
-  ...htmlTags,
-  ...Object.values(parse5Html.TAG_NAMES),
-  'acronym',  // Obselete tag not included either of the above sources. Add here if we have missed any.
-  'blink',
-].filter(tag => !NON_STANDARD_TAGS.has(tag)));
+export const STANDARD_HTML_TAGS: Set<string> = new Set(
+  [
+    ...htmlTags,
+    ...Object.values(parse5Html.TAG_NAMES),
+    'acronym', // Obselete tag not included either of the above sources. Add here if we have missed any.
+    'blink',
+  ].filter(tag => !NON_STANDARD_TAGS.has(tag)),
+);
 
 /**
  * Table structural tags. Blank lines inside these carry deliberate meaning for
@@ -154,6 +157,9 @@ export const HTML_TABLE_STRUCTURE_TAGS = new Set([
  * the figure reassembly transform (`mdxishJsxToMdast`).
  */
 export const NON_REPARSED_BODY_TAGS = new Set(['figure', 'figcaption']);
+
+/** Block-level tags that open a CommonMark type-6 HTML block on their name alone. */
+export const HTML_BLOCK_TAG_NAMES: ReadonlySet<string> = new Set(htmlBlockNames);
 
 /**
  * The two HTML "foreign content" namespaces: SVG and MathML. Their descendants

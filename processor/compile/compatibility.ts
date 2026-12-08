@@ -35,8 +35,8 @@ type CompatNodes =
  * as html, and serialize it back as xml!
  *
  */
-const compileHtml = (node: Html) => {
-  const string = node.value.replaceAll(/<!--(.*)-->/gms, '{/*$1*/}');
+export const compileHtml = (node: Html) => {
+  const string = node.value.replaceAll(/<!--(.*?)-->/gs, '{/*$1*/}');
 
   return string;
 };

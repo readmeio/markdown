@@ -2,12 +2,9 @@ import type { Html, Node, PhrasingContent } from 'mdast';
 import type { MdxJsxAttribute, MdxJsxExpressionAttribute, MdxJsxTextElement } from 'mdast-util-mdx-jsx';
 
 import { htmlRawNames } from 'micromark-util-html-tag-name';
-import remarkGfm from 'remark-gfm';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
 
-import { footnoteLabels } from '../../../../lib/micromark/footnote-labels';
-import { FEATURES, mdxishExtensions } from '../../../../lib/micromark/mdxish-extensions';
+import { INLINE_COMPONENT_TAGS } from '../../../../lib/constants';
+import { parseTag } from '../../../../lib/utils/mdxish/mdxish-component-tag-parser';
 import { NON_REPARSED_BODY_TAGS } from '../../../../utils/common-html-words';
 import { walkTags } from '../tables/tag-walker';
 import { tableTags } from '../tables/utils';
@@ -15,53 +12,24 @@ import { soleUserVariableExpression } from '../variables-text';
 
 export type MdxAttributes = (MdxJsxAttribute | MdxJsxExpressionAttribute)[];
 
-interface InlineMdProcessorOptions {
-  // Footnotes the document defines, so `[^a]` in the body still links.
-  footnotes?: readonly string[];
-  // Phrasing only, so the body always comes back as one paragraph. Without it an inline
-  // body like `[a]: https://b.com` parses as a link definition and renders nothing.
-  phrasing?: boolean;
-  safeMode?: boolean;
-}
-
-const buildInlineMdProcessor = ({ footnotes = [], phrasing = false, safeMode = false }: InlineMdProcessorOptions) => {
-  const { micromarkExtensions, fromMarkdownExtensions } = mdxishExtensions(FEATURES.componentBody, {
-    phrasing,
-    safeMode,
-  });
-  if (footnotes.length) micromarkExtensions.push(footnoteLabels(footnotes));
-
-  return unified()
-    .data('micromarkExtensions', micromarkExtensions)
-    .data('fromMarkdownExtensions', fromMarkdownExtensions)
-    .use(remarkParse)
-    .use(remarkGfm);
-};
-
-const processorCache = new Map<string, ReturnType<typeof buildInlineMdProcessor>>();
-
-/**
- * Unified processor for re-parsing the body of an MDX component
- * Memoized based on the argument values so we don't pay the construction cost on every parse
- * The cache key is built from every option, so a new option has to be added to it too.
- * Footnotes differ per document, so a processor with them is never cached.
- */
-export const getInlineMdProcessor = (options: InlineMdProcessorOptions = {}) => {
-  if (options.footnotes?.length) return buildInlineMdProcessor(options);
-  const key = `${!!options.phrasing}:${!!options.safeMode}`;
-  let processor = processorCache.get(key);
-  if (!processor) {
-    processor = buildInlineMdProcessor(options);
-    processorCache.set(key, processor);
-  }
-  return processor;
-};
-
 /**
  * True when a tag name starts with an uppercase letter — ReadMe's marker for
  * a custom MDX component (vs a lowercase HTML tag).
  */
 export const isPascalCase = (tag: string): boolean => /^[A-Z]/.test(tag);
+
+/**
+ * True for a self-closing inline component (`<Anchor />`). Left as raw html, parse5
+ * ignores the `/` on a non-void tag and it wraps everything after it.
+ */
+export const isSelfClosingInlineComponent = (tag: string, selfClosing: boolean): boolean =>
+  selfClosing && INLINE_COMPONENT_TAGS.has(tag);
+
+const isSelfClosingInlineComponentHtml = (node: Node): boolean => {
+  if (node.type !== 'html') return false;
+  const parsed = parseTag(((node as Html).value ?? '').trim());
+  return !!parsed && isSelfClosingInlineComponent(parsed.tag, parsed.selfClosing);
+};
 
 /**
  * True when the attribute list contains at least one JSX expression value
@@ -106,12 +74,14 @@ const PLAIN_CONTENT_TYPES = new Set<string>(['paragraph', 'text', 'html', 'mdxTe
 // Promoting plain HTML is only worth bypassing rehype-raw's parse5 pass when
 // the body parses into an actual markdown construct. Variables and glossary terms
 // count: parse5 renders `<<var>>` as a stray `<` plus a `<var>` tag, so a body that
-// holds nothing else still has to be promoted to resolve.
+// holds nothing else still has to be promoted to resolve. So does a self-closing
+// inline component, which parse5 would leave open.
 export const containsMarkdownConstruct = (nodes: Node[]): boolean =>
   nodes.some(
     node =>
       !PLAIN_CONTENT_TYPES.has(node.type) ||
       soleUserVariableExpression(node) !== null ||
+      isSelfClosingInlineComponentHtml(node) ||
       ('children' in node && Array.isArray(node.children) && containsMarkdownConstruct(node.children)),
   );
 
@@ -147,4 +117,28 @@ export function findBalancedClosingTagIndex(content: string, tag: string): numbe
     },
   });
   return closeIndex;
+}
+
+/**
+ * Start offsets of every opening tag in `html` that a later canonical `</tag>`
+ * balances. Same depth rules as `findBalancedClosingTagIndex`, in one walk.
+ */
+export function findBalancedOpenerOffsets(html: string): Set<number> {
+  const openersByTag = new Map<string, number[]>();
+  const balanced = new Set<number>();
+  walkTags(html, {
+    onOpen: ({ name, start, isSelfClosing, isStrayCloser }) => {
+      if (isSelfClosing || isStrayCloser) return;
+      const tag = name.toLowerCase();
+      const openers = openersByTag.get(tag) ?? [];
+      openers.push(start);
+      openersByTag.set(tag, openers);
+    },
+    onClose: ({ name, start, end, implicit }) => {
+      if (implicit || end - start !== name.length + 3) return;
+      const opener = openersByTag.get(name.toLowerCase())?.pop();
+      if (opener !== undefined) balanced.add(opener);
+    },
+  });
+  return balanced;
 }

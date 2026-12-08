@@ -1,11 +1,12 @@
-import type { Literal, Node, Nodes, Table, TableCell } from 'mdast';
+import type { Html, Literal, Node, Nodes, Table, TableCell } from 'mdast';
 import type { Transform } from 'mdast-util-from-markdown';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx-jsx';
 
 import { phrasing } from 'mdast-util-phrasing';
 import { EXIT, visit } from 'unist-util-visit';
 
-import { NodeTypes } from '../../../../enums';
+import { INLINE_README_TYPES } from '../../../../lib/constants';
+import { compileHtml } from '../../../compile/compatibility';
 
 import { cellStyle } from './cell-style';
 import { hasChildren, normalizeCellChildrenForGfm } from './gfm-cell-normalization';
@@ -22,7 +23,7 @@ const isLiteral = (node: Node): node is Literal => 'value' in node;
  */
 const isFlowChild = (child: Nodes): boolean => {
   if (child.type === 'paragraph' || child.type === 'plain' || child.type === 'escape') return false;
-  if (child.type === NodeTypes.variable || child.type === NodeTypes.noTranslate) return false;
+  if (INLINE_README_TYPES.has(child.type)) return false;
   if (phrasing(child)) return false;
   if (child.type === 'html') return SELF_CLOSING_JSX_REGEX.test(child.value);
 
@@ -32,7 +33,8 @@ const isFlowChild = (child: Nodes): boolean => {
 /** A newline in a normalized cell (e.g. inside `inlineCode`) has no inline equivalent. */
 const containsLiteralNewline = (nodes: Node[]): boolean =>
   nodes.some(
-    node => (isLiteral(node) && node.value.includes('\n')) || (hasChildren(node) && containsLiteralNewline(node.children)),
+    node =>
+      (isLiteral(node) && node.value.includes('\n')) || (hasChildren(node) && containsLiteralNewline(node.children)),
   );
 
 /** True when normalized cell content survives a single-line GFM pipe cell without losing structure. */
@@ -74,7 +76,6 @@ const mdxishTablesToJsx = (): Transform => tree => {
           return EXIT;
         }
         gfmCells.push([cell, normalized]);
-        return undefined;
       });
 
       const widths = table.data?.widths ?? [];
@@ -101,6 +102,10 @@ const mdxishTablesToJsx = (): Transform => tree => {
       if (!headerRow) return;
 
       visit(table, isTableCell, flattenBreaksToNewlines);
+      // The JSX table re-parses with strict mdxjs, which can't read `<!-- -->`.
+      visit(table, 'html', (node: Html) => {
+        node.value = compileHtml(node);
+      });
 
       const headerStyles = table.align.map((align, i) => cellStyle(align, widths[i] ?? null, { html: stayLowercase }));
       const bodyStyles = table.align.map(align => cellStyle(align, null, { html: stayLowercase }));

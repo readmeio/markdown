@@ -1,6 +1,63 @@
 Changelog
 ===
 
+## Version 16.2.5
+### 🛠 Fixes & Updates
+
+* **mdxish:** render markdown inside an html code tag instead of an empty box ([#1688](https://github.com/readmeio/markdown/issues/1688)) ([eb520d3](https://github.com/readmeio/markdown/commit/eb520d354d9fc77454a681f32eab2e843171dc62))
+* **mdxish:** stop re-parsing inline component children ([#1690](https://github.com/readmeio/markdown/issues/1690)) ([5ba1a88](https://github.com/readmeio/markdown/commit/5ba1a88499fa6ff31fb0135a06cc44373965ff1b))
+* **mdxish:** stop self-closing inline components from swallowing the text after them ([#1689](https://github.com/readmeio/markdown/issues/1689)) ([7d018e1](https://github.com/readmeio/markdown/commit/7d018e1b27511284f002d38f09c4d784437e65e2))
+* **MdxishEditor:** strip body indent from html in component bodies ([#1694](https://github.com/readmeio/markdown/issues/1694)) ([71a0f3e](https://github.com/readmeio/markdown/commit/71a0f3eaba17941604a86386bbd429beab73468b)), closes [#1583](https://github.com/readmeio/markdown/issues/1583)
+
+## Version 16.2.4
+### 🛠 Fixes & Updates
+
+* **mdxish:** keep html comments syntax as written when serializing ([#1692](https://github.com/readmeio/markdown/issues/1692)) ([71c24b4](https://github.com/readmeio/markdown/commit/71c24b4bafec5136cbbfd6529f66807e2af3bd2b)), closes [#1686](https://github.com/readmeio/markdown/issues/1686)
+* **mdxish:** render footnote refs in table ([#1494](https://github.com/readmeio/markdown/issues/1494)) ([c41296f](https://github.com/readmeio/markdown/commit/c41296f90c792dd8ff4c4a1d9b59bc41740c47b9))
+* **mdxish:** terminate html flow block when opener has trailing text ([#1495](https://github.com/readmeio/markdown/issues/1495)) ([a273c3d](https://github.com/readmeio/markdown/commit/a273c3dd37b82271d651772b86fdc87617273d57))
+
+## Version 16.2.3
+### 🛠 Fixes & Updates
+
+* add buffer devDependency for the dev server ([#1691](https://github.com/readmeio/markdown/issues/1691)) ([e441f55](https://github.com/readmeio/markdown/commit/e441f5538ef9333cf05282dfc5adeae5fd52d504)), closes [#1683](https://github.com/readmeio/markdown/issues/1683)
+* preserve link definitions in blockquotes ([#1687](https://github.com/readmeio/markdown/issues/1687)) ([e5b636f](https://github.com/readmeio/markdown/commit/e5b636f79088756d9d2870d732bea9530e4208c1))
+
+## Version 16.2.2
+### 🛠 Fixes & Updates
+
+* **compatibility:** convert each html comment separately in compiled html blocks ([#1686](https://github.com/readmeio/markdown/issues/1686)) ([d220c1f](https://github.com/readmeio/markdown/commit/d220c1f4d57956b58df70355b548b85953505eea))
+* **editor:** html parsing support for unquoted attributes ([#1591](https://github.com/readmeio/markdown/issues/1591)) ([fa57d39](https://github.com/readmeio/markdown/commit/fa57d392196dd2f21e47bdd07fd68def38999460))
+
+## Version 16.2.1
+### 🛠 Fixes & Updates
+
+* address flagged CodeQL alerts ([#1682](https://github.com/readmeio/markdown/issues/1682)) ([3b14a86](https://github.com/readmeio/markdown/commit/3b14a86cd2c33ce0e8b2e8c55866c9cf5504f354))
+* move lint and format to oxlint and oxfmt ([#1680](https://github.com/readmeio/markdown/issues/1680)) ([85c915b](https://github.com/readmeio/markdown/commit/85c915bc326e6d76c2736ac76ae4637b1471225d))
+* **deps:** patch Dependabot security vulnerabilities ([#1679](https://github.com/readmeio/markdown/issues/1679)) ([bfc9c1b](https://github.com/readmeio/markdown/commit/bfc9c1b22f725a2dc1cb0f66cd7512533305e17c))
+* pulling dependabot updates back a bit ([a9906c3](https://github.com/readmeio/markdown/commit/a9906c3403a0a015d5ddb5e116def2a948d2e3c9))
+* **mdxish:** space callouts under tight list items ([#1671](https://github.com/readmeio/markdown/issues/1671)) ([f21e0d8](https://github.com/readmeio/markdown/commit/f21e0d881533179b541ceca866ca5ef00ea12071))
+* **table:** stop centering unaligned headers ([#1670](https://github.com/readmeio/markdown/issues/1670)) ([139d238](https://github.com/readmeio/markdown/commit/139d238de847cd8550afeab25620cc5a3a178d63))
+* **deps-dev:** upgrade vitest to v5 ([#1681](https://github.com/readmeio/markdown/issues/1681)) ([0946e08](https://github.com/readmeio/markdown/commit/0946e08a9596358abef2d1fa968c66732e45ff6b))
+
+## Version 16.2.0
+### ✨ New & Improved
+
+* **mdxish:** add markdown fragment re-parser that maps positions to the document ([#1656](https://github.com/readmeio/markdown/issues/1656)) ([2113176](https://github.com/readmeio/markdown/commit/21131767145553c0a8c91cc388b81231a5071882)), closes [#1657](https://github.com/readmeio/markdown/issues/1657) [#1658](https://github.com/readmeio/markdown/issues/1658)
+* **mdxish:** map re-parsed positions to the document and drop reparseSource stamps ([#1657](https://github.com/readmeio/markdown/issues/1657)) ([dc2a865](https://github.com/readmeio/markdown/commit/dc2a8654b18479c6de06ff5981e205b69a111a9d))
+
+### 🛠 Fixes & Updates
+
+* **mdxish:** give magic block output and Glossary elements source positions ([#1658](https://github.com/readmeio/markdown/issues/1658)) ([2c65ed9](https://github.com/readmeio/markdown/commit/2c65ed90f52bf6e6b00751e6b533949451682107))
+
+## Version 16.1.0
+### ✨ New & Improved
+
+* **tabs:** support anchors inside tabs ([#1668](https://github.com/readmeio/markdown/issues/1668)) ([3e14638](https://github.com/readmeio/markdown/commit/3e14638bab7b8c4dea6a749ee862bff80641df97))
+
+### 🛠 Fixes & Updates
+
+* **styles:** stop sass emitting a BOM that breaks the img-align-right selector ([#1667](https://github.com/readmeio/markdown/issues/1667)) ([018e1a8](https://github.com/readmeio/markdown/commit/018e1a85872676a3fcee6dd14cf265faa905c32b))
+
 ## Version 16.0.0
 ### ⚠ BREAKING CHANGES
 
