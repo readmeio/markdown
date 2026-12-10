@@ -38,6 +38,56 @@ interface CloseEvent extends TagEvent {
 interface TagWalkHandlers {
   onClose?: (event: CloseEvent) => void;
   onOpen?: (event: OpenEvent) => void;
+  /** A `</name>` that closes nothing open. */
+  onStrayClose?: (event: TagEvent) => void;
+}
+
+type ParserCallbacks = NonNullable<ConstructorParameters<typeof Parser>[0]>;
+
+/**
+ * Reports closers that closed nothing. htmlparser2 drops them, or turns a stray
+ * `</p>`/`</br>` into an opener, silently.
+ */
+class StrayCloserParser extends Parser {
+  private closedExplicitly = false;
+
+  private openedDuringClose = false;
+
+  constructor(
+    cbs: ParserCallbacks,
+    options: ConstructorParameters<typeof Parser>[1],
+    private readonly source: string,
+    private readonly onStray?: (event: TagEvent) => void,
+  ) {
+    super(
+      {
+        ...cbs,
+        onopentag: (...args) => {
+          this.openedDuringClose = true;
+          cbs.onopentag?.(...args);
+        },
+        onclosetag: (name, implicit) => {
+          if (!implicit) this.closedExplicitly = true;
+          cbs.onclosetag?.(name, implicit);
+        },
+      },
+      options,
+    );
+  }
+
+  override onclosetag(nameStart: number, endIndex: number): void {
+    this.closedExplicitly = false;
+    this.openedDuringClose = false;
+    const start = this.startIndex;
+    super.onclosetag(nameStart, endIndex);
+
+    const closedAnOpenTag = this.closedExplicitly && !this.openedDuringClose;
+    if (closedAnOpenTag) return;
+
+    const gt = this.source.indexOf('>', endIndex);
+    const end = gt === -1 ? this.source.length : gt + 1;
+    this.onStray?.({ name: this.source.slice(nameStart, endIndex), start, end });
+  }
 }
 
 /**
@@ -51,7 +101,7 @@ export const walkTags = (html: string, handlers: TagWalkHandlers) => {
   // it, which is what callers want for splicing.
   const tagEnd = (parser: Parser) => (parser.endIndex ?? parser.startIndex) + 1;
 
-  const parser: Parser = new Parser(
+  const parser: StrayCloserParser = new StrayCloserParser(
     {
       onopentag(name) {
         const start = parser.startIndex;
@@ -73,6 +123,8 @@ export const walkTags = (html: string, handlers: TagWalkHandlers) => {
       lowerCaseTags: false,
       recognizeSelfClosing: true,
     },
+    masked,
+    handlers.onStrayClose,
   );
   parser.write(masked);
   parser.end();
