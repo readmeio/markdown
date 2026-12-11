@@ -13,8 +13,6 @@ const EXTENSION_LABELS: Record<string, string> = {
 };
 
 interface FileDownloadProps {
-  caption?: string;
-  children?: React.ReactNode;
   extension?: string;
   filename?: string;
   size?: string;
@@ -47,7 +45,7 @@ const formatSize = (size: string | undefined) => {
   return trimmed;
 };
 
-const FileDownload = ({ caption, children, extension, filename = '', size, url = '' }: FileDownloadProps) => {
+const FileDownload = ({ extension, filename = '', size, url = '' }: FileDownloadProps) => {
   if (!url) return null;
 
   const downloadName = filename || url.split('/').pop()?.split('?')[0] || 'download';
@@ -55,12 +53,11 @@ const FileDownload = ({ caption, children, extension, filename = '', size, url =
   const typeLabel = EXTENSION_LABELS[ext] || (ext ? ext.toUpperCase() : '');
   const sizeLabel = formatSize(size);
   const details = [typeLabel, sizeLabel].filter(Boolean).join(' · ');
-  const captionText = caption ?? (typeof children === 'string' ? children : undefined);
 
   const modifier = ext && SUPPORTED_EXTENSIONS.has(ext) ? `FileDownload_${ext}` : '';
 
   return (
-    <figure className={`FileDownload${modifier ? ` ${modifier}` : ''}`}>
+    <div className={`FileDownload${modifier ? ` ${modifier}` : ''}`}>
       <div className="FileDownload-card">
         <div aria-hidden className={`FileDownload-type${ext ? ` FileDownload-type_${ext}` : ''}`}>
           <span className="FileDownload-typeLabel">{typeLabel || 'FILE'}</span>
@@ -73,8 +70,7 @@ const FileDownload = ({ caption, children, extension, filename = '', size, url =
           Download
         </a>
       </div>
-      {captionText ? <figcaption className="FileDownload-caption">{captionText}</figcaption> : null}
-    </figure>
+    </div>
   );
 };
 

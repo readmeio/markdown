@@ -14,10 +14,9 @@ import { renderingEngines } from './utils';
 describe('FileDownload', () => {
   afterEach(() => cleanup());
 
-  it('renders a GitBook-style card with type, size, download action, and caption', () => {
+  it('renders a GitBook-style card with type, size, and download action', () => {
     const { container } = render(
       <FileDownload
-        caption="This is a caption on a file."
         extension="pdf"
         filename="example.pdf"
         size="2MB"
@@ -25,15 +24,15 @@ describe('FileDownload', () => {
       />,
     );
 
-    expect(container.querySelector('figure.FileDownload.FileDownload_pdf')).not.toBeNull();
+    expect(container.querySelector('div.FileDownload.FileDownload_pdf')).not.toBeNull();
     expect(container.querySelector('.FileDownload-name')?.textContent).toBe('example.pdf');
     expect(container.querySelector('.FileDownload-details')?.textContent).toBe('PDF · 2MB');
-    expect(container.querySelector('.FileDownload-caption')?.textContent).toBe('This is a caption on a file.');
+    expect(container.querySelector('.FileDownload-caption')).toBeNull();
 
     const action = container.querySelector('a.FileDownload-action');
     expect(action).toHaveAttribute('href', 'https://files.readme.io/project-files/example.pdf');
     expect(action).toHaveAttribute('download', 'example.pdf');
-    expect(action?.textContent).toContain('Download');
+    expect(action?.textContent).toBe('Download');
   });
 
   it('formats numeric byte sizes for the metadata row', () => {
@@ -58,26 +57,25 @@ describe('FileDownload', () => {
     expect(container.querySelector('.FileDownload-details')?.textContent).toContain('JSON');
   });
 
-  it('mdxish editor: transforms to file-download node with size and caption', () => {
+  it('mdxish editor: transforms to file-download node with size', () => {
     const md =
-      '<FileDownload url="https://files.readme.io/project-files/archive.zip" filename="archive.zip" extension="zip" size="1MB" caption="Shipped archive" />';
+      '<FileDownload url="https://files.readme.io/project-files/archive.zip" filename="archive.zip" extension="zip" size="1MB" />';
     const ast = parseMdxish(md, { newEditorTypes: true });
 
     expect(ast.children[0].type).toBe(NodeTypes.fileDownload);
     const node = ast.children[0] as FileDownloadNode;
     expect(node.data.hProperties.url).toBe('https://files.readme.io/project-files/archive.zip');
     expect(node.data.hProperties.size).toBe('1MB');
-    expect(node.data.hProperties.caption).toBe('Shipped archive');
   });
 
   it('mdxish editor: round-trips through mdxishMdastToMd', () => {
     const md =
-      '<FileDownload url="https://files.readme.io/project-files/export.csv" filename="export.csv" extension="csv" size="400KB" caption="Export" />';
+      '<FileDownload url="https://files.readme.io/project-files/export.csv" filename="export.csv" extension="csv" size="400KB" />';
     const result = roundTripMdxish(md, { newEditorTypes: true });
 
     expect(result).toContain('<FileDownload');
     expect(result).toContain('size="400KB"');
-    expect(result).toContain('caption="Export"');
+    expect(result).not.toContain('caption=');
   });
 
   it('mdxish editor: renders from file-download AST nodes', () => {
@@ -101,7 +99,7 @@ describe('FileDownload', () => {
     );
 
     expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<figure class="FileDownload FileDownload_pdf"><div class="FileDownload-card"><div aria-hidden="true" class="FileDownload-type FileDownload-type_pdf"><span class="FileDownload-typeLabel">PDF</span></div><div class="FileDownload-meta"><span class="FileDownload-name">quarterly-report.pdf</span><span class="FileDownload-details">PDF · 2MB</span></div><a class="FileDownload-action" download="quarterly-report.pdf" href="https://files.readme.io/project-files/quarterly-report.pdf" rel="noopener noreferrer">Download</a></div></figure>"`,
+      `"<div class="FileDownload FileDownload_pdf"><div class="FileDownload-card"><div aria-hidden="true" class="FileDownload-type FileDownload-type_pdf"><span class="FileDownload-typeLabel">PDF</span></div><div class="FileDownload-meta"><span class="FileDownload-name">quarterly-report.pdf</span><span class="FileDownload-details">PDF · 2MB</span></div><a class="FileDownload-action" download="quarterly-report.pdf" href="https://files.readme.io/project-files/quarterly-report.pdf" rel="noopener noreferrer">Download</a></div></div>"`,
     );
   });
 });

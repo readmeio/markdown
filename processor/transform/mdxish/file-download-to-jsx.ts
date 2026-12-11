@@ -19,7 +19,7 @@ const mdxishFileDownloadToJsx = (): Transform => tree => {
     const jsx: MdxJsxFlowElement = {
       type: 'mdxJsxFlowElement',
       name: 'FileDownload',
-      attributes: toAttributes(props, ['url', 'filename', 'extension', 'size', 'caption']),
+      attributes: toAttributes(props, ['url', 'filename', 'extension', 'size']),
       children: [],
     };
 

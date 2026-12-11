@@ -82,7 +82,6 @@ export interface FileDownload extends Node {
   data: Data & {
     hName: 'FileDownload';
     hProperties: {
-      caption?: string;
       extension?: string;
       filename: string;
       size?: string;

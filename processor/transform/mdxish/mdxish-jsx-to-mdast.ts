@@ -280,7 +280,6 @@ interface EmbedAttrs {
 }
 
 interface FileDownloadAttrs {
-  caption?: string;
   extension?: string;
   filename?: string;
   size?: string;
@@ -485,14 +484,13 @@ const transformEmbed = (jsx: MdxJsxFlowElement): EmbedBlock => {
  * Transforms a `<FileDownload />` JSX element into a file-download MDAST node.
  */
 const transformFileDownload = (jsx: MdxJsxFlowElement): FileDownload | null => {
-  const { caption, extension, filename = '', size, url = '' } = getAttrs<FileDownloadAttrs>(jsx);
+  const { extension, filename = '', size, url = '' } = getAttrs<FileDownloadAttrs>(jsx);
 
   if (!url) return null;
 
   const hProperties: FileDownload['data']['hProperties'] = {
     filename,
     url,
-    ...(caption && { caption }),
     ...(extension && { extension }),
     ...(size && { size }),
   };
