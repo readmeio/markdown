@@ -78,6 +78,18 @@ export interface Embed extends Link {
   title: '@embed';
 }
 
+export interface FileDownload extends Node {
+  data: Data & {
+    hName: 'FileDownload';
+    hProperties: {
+      extension?: string;
+      filename: string;
+      url: string;
+    };
+  };
+  type: NodeTypes.fileDownload;
+}
+
 export interface EmbedBlock extends Node {
   data: Data & {
     hName: 'Embed' | 'embed';
@@ -259,6 +271,7 @@ declare module 'mdast' {
     [NodeTypes.codeTabs]: CodeTabs;
     [NodeTypes.embedBlock]: EmbedBlock;
     [NodeTypes.figure]: Figure;
+    [NodeTypes.fileDownload]: FileDownload;
     [NodeTypes.htmlBlock]: HTMLBlock;
     [NodeTypes.imageBlock]: ImageBlock;
     [NodeTypes.plain]: Plain;
@@ -286,6 +299,7 @@ declare module 'mdast' {
     [NodeTypes.embedBlock]: EmbedBlock;
     [NodeTypes.emoji]: Gemoji;
     [NodeTypes.figure]: Figure;
+    [NodeTypes.fileDownload]: FileDownload;
     [NodeTypes.glossary]: Glossary;
     [NodeTypes.htmlBlock]: HTMLBlock;
     [NodeTypes.i]: FaEmoji;

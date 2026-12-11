@@ -3,6 +3,7 @@ export enum NodeTypes {
   embedBlock = 'embed-block',
   figcaption = 'figcaption',
   figure = 'figure',
+  fileDownload = 'file-download',
   emoji = 'gemoji',
   htmlBlock = 'html-block',
   i = 'i',

@@ -65,6 +65,17 @@ const htmlBlockHandler: Handler = (_state, node) => {
 };
 
 // Convert embed magic blocks to Embed components
+const fileDownloadHandler: Handler = (_state, node) => {
+  const { data } = node as { data?: { hProperties?: Properties } };
+
+  return {
+    type: 'element',
+    tagName: 'FileDownload',
+    properties: (data?.hProperties ?? {}) as Properties,
+    children: [],
+  };
+};
+
 const embedHandler: Handler = (state, node) => {
   // Assert to get the minimum properties we need
   const { data } = node as { data?: { hName?: string; hProperties?: Properties } };
@@ -137,6 +148,7 @@ const listItemHandler: Handler = (state, node, parent) => {
 
 export const mdxComponentHandlers: Handlers = {
   embed: embedHandler,
+  [NodeTypes.fileDownload]: fileDownloadHandler,
   listItem: listItemHandler,
   mdxFlowExpression: mdxExpressionHandler,
   mdxJsxFlowElement: mdxJsxElementHandler,

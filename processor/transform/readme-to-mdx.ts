@@ -2,7 +2,7 @@ import type { Image, Parent, Node, Link, Paragraph } from 'mdast';
 import type { Transform } from 'mdast-util-from-markdown';
 import type { MdxFlowExpression } from 'mdast-util-mdx';
 import type { MdxJsxAttribute } from 'mdast-util-mdx-jsx';
-import type { Variable, HTMLBlock, Recipe } from 'types';
+import type { FileDownload, Variable, HTMLBlock, Recipe } from 'types';
 
 import emojiRegex from 'emoji-regex';
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -76,6 +76,17 @@ const readmeToMdx = (): Transform => tree => {
       type: 'mdxJsxFlowElement',
       name: 'Recipe',
       attributes: toAttributes(attrs, ['slug', 'title']),
+      children: [],
+    });
+  });
+
+  visit(tree, NodeTypes.fileDownload, (node, index, parent: Parent) => {
+    const props = (node as FileDownload).data?.hProperties ?? {};
+
+    parent.children.splice(index, 1, {
+      type: 'mdxJsxFlowElement',
+      name: 'FileDownload',
+      attributes: toAttributes(props, ['url', 'filename', 'extension']),
       children: [],
     });
   });
