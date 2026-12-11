@@ -16,6 +16,7 @@ interface Options {
 
 const HTML_TAG = /^<(\/?)([A-Za-z][\w.:-]*)/;
 const FOREIGN_CONTENT_ROOTS = new Set<string>(FOREIGN_CONTENT_TAGS);
+const FOREIGN_TAG = new RegExp(`<(/?)(${FOREIGN_CONTENT_TAGS.join('|')})\\b[^>]*?(/?)>`, 'gi');
 
 const isHtml = (node: Nodes): node is Html => node.type === 'html';
 
@@ -45,12 +46,12 @@ function isUnknownHtmlTag(node: Html, components: CustomComponents): boolean {
   return isUnknownComponentName(name, components);
 }
 
-/** Tracks whether a run of inline html siblings is inside an open `<svg>`/`<math>`. */
+/** Net `<svg>`/`<math>` opens in an html node; a whole block nets to 0, a lone opener to 1. */
 function foreignDepthDelta(node: Html): number {
-  const match = HTML_TAG.exec(node.value);
-  if (!match || !FOREIGN_CONTENT_ROOTS.has(match[2].toLowerCase())) return 0;
-  if (match[1]) return -1;
-  return node.value.trimEnd().endsWith('/>') ? 0 : 1;
+  return [...node.value.matchAll(FOREIGN_TAG)].reduce((depth, [, closing, , selfClosing]) => {
+    if (closing) return depth - 1;
+    return selfClosing ? depth : depth + 1;
+  }, 0);
 }
 
 /** The element's own opening and closing tag source, without children or container prefixes. */

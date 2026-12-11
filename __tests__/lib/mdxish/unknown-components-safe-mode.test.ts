@@ -56,6 +56,15 @@ describe('safe mode keeps unknown component tags as text (CX-2092)', () => {
       expect(safe('<Pet>\n\nafter')).toBe('<p>&#x3C;Pet></p>\n<p>after</p>');
     });
 
+    it.each([
+      ['<svg>\n<path d="M0"/>\n</svg>', '<svg>\n<path d="M0"></path>\n</svg>'],
+      ['<math>\n<mi>x</mi>\n</math>', '<math>\n<mi>x</mi>\n</math>'],
+    ])('keeps text after a closed %j block', (md, html) => {
+      expect(safe(`${md}\n\nReturns a List<String> of ids.`)).toBe(
+        `${html}\n<p>Returns a List&#x3C;String> of ids.</p>`,
+      );
+    });
+
     it('keeps a known component nested in an unknown one', () => {
       expect(safe(`<Foo>\n\n${CALLOUT}\nhi\n</Callout>\n\n</Foo>`)).toBe(
         `<p>&#x3C;Foo></p>\n${CALLOUT}<p>hi</p></Callout>\n<p>&#x3C;/Foo></p>`,
