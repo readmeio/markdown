@@ -7,6 +7,7 @@ export { default as CodeTabs } from './CodeTabs';
 export { default as Columns, Column } from './Columns';
 export { default as NoTranslate } from './NoTranslate';
 export { default as Embed } from './Embed';
+export { default as FileDownload } from './FileDownload';
 export { default as Glossary } from './Glossary';
 export { default as HTMLBlock } from './HTMLBlock';
 export { default as Heading } from './Heading';

@@ -37,6 +37,7 @@ import mdxishMdxComponentBlocks from '../processor/transform/mdxish/components/m
 import evaluateExports from '../processor/transform/mdxish/evaluate-exports';
 import evaluateExpressions from '../processor/transform/mdxish/evaluate-expressions';
 import evaluateStyleBlockExpressions from '../processor/transform/mdxish/evaluate-style-block-expressions';
+import mdxishFileDownloadToJsx from '../processor/transform/mdxish/file-download-to-jsx';
 import headingIdsTransformer from '../processor/transform/mdxish/heading-ids';
 import generateSlugForHeadings from '../processor/transform/mdxish/heading-slugs';
 import mdxishImagesToJsx from '../processor/transform/mdxish/images-to-jsx';
@@ -226,6 +227,7 @@ export function mdxishMdastToMd(mdast: MdastRoot) {
     .use(remarkGfm)
     // Readme nodes with no markdown spelling go out as JSX, the same tags mdxish re-parses.
     .use(mdxishCalloutToJsx)
+    .use(mdxishFileDownloadToJsx)
     .use(mdxishTablesToJsx)
     .use(mdxishInlineWrappersToJsx)
     .use(mdxishAnchorToJsx)

@@ -1,0 +1,121 @@
+@import '../../styles/mixins/when-color-mode-dark.scss';
+
+.markdown-body .FileDownload {
+  --FileDownload-type-bg: var(--color-bg-accent-subtle, rgba(var(--color-bg-page-inverse-rgb, 0, 0, 0), 0.06));
+  --FileDownload-type-color: var(--color-text-default, inherit);
+
+  display: block;
+  margin: 1em 0;
+  width: 100%;
+
+  &-card {
+    align-items: center;
+    background: var(--color-bg-page, #fff);
+    border: 1px solid var(--color-border-default, rgba(black, 0.12));
+    border-radius: var(--border-radius-lg, 7.5px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em 1.25em;
+    padding: 1em 1.25em;
+  }
+
+  &-type {
+    align-items: center;
+    background: var(--FileDownload-type-bg);
+    border-radius: var(--border-radius, 5px);
+    color: var(--FileDownload-type-color);
+    display: flex;
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    font-weight: 700;
+    height: 2.75rem;
+    justify-content: center;
+    letter-spacing: 0.02em;
+    width: 2.75rem;
+
+    &_pdf {
+      --FileDownload-type-bg: rgba(234, 82, 43, 0.12);
+      --FileDownload-type-color: #c4431a;
+    }
+
+    &_csv,
+    &_json {
+      --FileDownload-type-bg: rgba(56, 139, 253, 0.1);
+      --FileDownload-type-color: #1a5fb4;
+    }
+
+    &_zip {
+      --FileDownload-type-bg: rgba(130, 80, 223, 0.1);
+      --FileDownload-type-color: #6b3fa0;
+    }
+  }
+
+  &-typeLabel {
+    line-height: 1;
+    text-align: center;
+  }
+
+  &-meta {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.15em;
+    min-width: 0;
+  }
+
+  &-name {
+    color: var(--color-text-default, inherit);
+    font-weight: var(--font-weight-medium, 500);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-details {
+    color: var(--color-text-minimum, rgba(black, 0.55));
+    font-size: 0.875em;
+    line-height: 1.4;
+  }
+
+  // Beat `.markdown-body a[href] { text-decoration: underline }` in gfm (same specificity, later in the bundle).
+  a[href].FileDownload-action {
+    align-items: center;
+    border: 1px solid var(--color-border-default, rgba(black, 0.15));
+    border-radius: var(--border-radius-lg, 7.5px);
+    color: var(--color-text-default, inherit);
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 0.875em;
+    font-weight: var(--font-weight-medium, 500);
+    gap: 0.4em;
+    line-height: 1.2;
+    margin-left: auto;
+    padding: 0.45em 0.85em;
+    text-decoration: none;
+    text-decoration-line: none;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+
+    &:active,
+    &:focus,
+    &:focus-visible,
+    &:hover,
+    &:visited {
+      text-decoration: none;
+      text-decoration-line: none;
+    }
+
+    &:hover {
+      background: var(--color-bg-accent-subtle, rgba(black, 0.04));
+      border-color: var(--color-border-heavy, rgba(black, 0.2));
+    }
+
+    @include when-color-mode-dark('.rm-ReadMe') {
+      &:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+    }
+  }
+
+}
