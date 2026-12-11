@@ -44,11 +44,8 @@ interface TagWalkHandlers {
 
 type ParserCallbacks = NonNullable<ConstructorParameters<typeof Parser>[0]>;
 
-/**
- * Reports closers that closed nothing. htmlparser2 drops them, or turns a stray
- * `</p>`/`</br>` into an opener, silently.
- */
-class StrayCloserParser extends Parser {
+/** htmlparser2 parser with hooks for tag events it otherwise handles silently. */
+class TagWalkParser extends Parser {
   private closedExplicitly = false;
 
   private openedDuringClose = false;
@@ -57,7 +54,7 @@ class StrayCloserParser extends Parser {
     cbs: ParserCallbacks,
     options: ConstructorParameters<typeof Parser>[1],
     private readonly source: string,
-    private readonly onStray?: (event: TagEvent) => void,
+    private readonly handlers: TagWalkHandlers,
   ) {
     super(
       {
@@ -75,6 +72,7 @@ class StrayCloserParser extends Parser {
     );
   }
 
+  // Reports closers that closed nothing: htmlparser2 drops them, or turns a stray `</p>`/`</br>` into an opener
   override onclosetag(nameStart: number, endIndex: number): void {
     this.closedExplicitly = false;
     this.openedDuringClose = false;
@@ -86,7 +84,7 @@ class StrayCloserParser extends Parser {
 
     const gt = this.source.indexOf('>', endIndex);
     const end = gt === -1 ? this.source.length : gt + 1;
-    this.onStray?.({ name: this.source.slice(nameStart, endIndex), start, end });
+    this.handlers.onStrayClose?.({ name: this.source.slice(nameStart, endIndex), start, end });
   }
 }
 
@@ -101,7 +99,7 @@ export const walkTags = (html: string, handlers: TagWalkHandlers) => {
   // it, which is what callers want for splicing.
   const tagEnd = (parser: Parser) => (parser.endIndex ?? parser.startIndex) + 1;
 
-  const parser: StrayCloserParser = new StrayCloserParser(
+  const parser: TagWalkParser = new TagWalkParser(
     {
       onopentag(name) {
         const start = parser.startIndex;
@@ -124,7 +122,7 @@ export const walkTags = (html: string, handlers: TagWalkHandlers) => {
       recognizeSelfClosing: true,
     },
     masked,
-    handlers.onStrayClose,
+    handlers,
   );
   parser.write(masked);
   parser.end();
