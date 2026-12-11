@@ -1,5 +1,7 @@
 import type { CustomComponents } from '../../../types';
 
+import { RUNTIME_COMPONENT_TAGS, STANDARD_HTML_TAGS } from '../../../utils/common-html-words';
+
 /** Convert a string to PascalCase */
 export function toPascalCase(str: string): string {
   return str
@@ -34,5 +36,14 @@ export function getComponentName(componentName: string, components: CustomCompon
       const lowerKey = key.toLowerCase();
       return lowerKey === lowerName || lowerKey === lowerPascal;
     }) ?? null
+  );
+}
+
+/** Whether a tag is neither a runtime/standard HTML tag nor a known component, so mdxish can't render it. */
+export function isUnknownComponentName(tagName: string, components: CustomComponents): boolean {
+  return (
+    !RUNTIME_COMPONENT_TAGS.has(tagName) &&
+    !STANDARD_HTML_TAGS.has(tagName.toLowerCase()) &&
+    !getComponentName(tagName, components)
   );
 }
