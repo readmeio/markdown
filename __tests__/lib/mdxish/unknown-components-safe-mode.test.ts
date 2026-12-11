@@ -113,6 +113,12 @@ describe('safe mode keeps unknown component tags as text (CX-2092)', () => {
     ])('%j', (md, html) => {
       expect(safe(md)).toBe(html);
     });
+
+    it('still keeps unknown tags after an inline svg closes', () => {
+      expect(safe('a <svg><path d="M0"/></svg> List<String> of ids.')).toBe(
+        '<p>a <svg><path d="M0"></path></svg> List&#x3C;String> of ids.</p>',
+      );
+    });
   });
 
   it('keeps removing unknown components outside safe mode', () => {

@@ -19,7 +19,7 @@ const FOREIGN_CLOSE = new RegExp(`</(?:${FOREIGN_CONTENT_TAGS.join('|')})\\s*>`,
 const isHtml = (node: Nodes): node is Html => node.type === 'html';
 const isParent = (node: Nodes): node is Parent & Nodes => 'children' in node;
 
-// An inline `<svg>` leaves its children (`<clipPath>`) as sibling html nodes that look unknown.
+// An inline `<svg>` leaves its children (`<clipPath>`) as sibling nodes, up to `</svg>`, that look unknown.
 const opensForeign = (node: Nodes) => isHtml(node) && FOREIGN_OPEN.test(node.value) && !FOREIGN_CLOSE.test(node.value);
 
 /** Flow parents need literal text wrapped in a paragraph; phrasing parents take it bare. */
@@ -57,11 +57,13 @@ function literalizeChildren(parent: Parent, components: CustomComponents, source
     const text: Text = { type: 'text', value, position };
     return value ? [wrap ? { type: 'paragraph', children: [text], position } : text] : [];
   };
-  if (parent.children.some(opensForeign)) return parent.children;
+  let inForeign = false;
 
   return parent.children.flatMap((child: RootContent): RootContent[] => {
+    const skip = inForeign || opensForeign(child);
+    if (isHtml(child)) inForeign = opensForeign(child) || (inForeign && !FOREIGN_CLOSE.test(child.value));
+    if (skip || (isMDXElement(child) && child.name && FOREIGN_CONTENT_ROOTS.has(child.name))) return [child];
     if (isHtml(child)) return isUnknownHtmlTag(child, components) ? toText(child.value, child.position) : [child];
-    if (isMDXElement(child) && child.name && FOREIGN_CONTENT_ROOTS.has(child.name)) return [child];
 
     if (isMDXElement(child) && child.name && isUnknownComponentName(child.name, components)) {
       const [opener, closer] = tagSource(child, source);
