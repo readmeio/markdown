@@ -77,6 +77,7 @@
     line-height: 1.4;
   }
 
+  a#{&}-action,
   &-action {
     align-items: center;
     border: 1px solid var(--color-border-default, rgba(black, 0.15));
@@ -95,10 +96,17 @@
       background 0.15s ease,
       border-color 0.15s ease;
 
+    &:active,
+    &:focus,
+    &:focus-visible,
+    &:hover,
+    &:visited {
+      text-decoration: none;
+    }
+
     &:hover {
       background: var(--color-bg-accent-subtle, rgba(black, 0.04));
       border-color: var(--color-border-heavy, rgba(black, 0.2));
-      text-decoration: none;
     }
 
     @include when-color-mode-dark('.rm-ReadMe') {
