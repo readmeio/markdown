@@ -3,15 +3,10 @@ import type { Transformer } from 'unified';
 
 import { visit } from 'unist-util-visit';
 
+import { isWhitespaceText } from '../utils';
+
 /** List elements that cause margin issues when adjacent to paragraphs */
 const LIST_ELEMENTS = new Set(['ul', 'ol']);
-
-/**
- * Check if a child is a whitespace-only text node
- */
-function isWhitespaceText(child: ElementContent): boolean {
-  return child.type === 'text' && !child.value.trim();
-}
 
 /**
  * Check if a child is an element with the given tag name
