@@ -1,11 +1,13 @@
 import type { CustomComponents } from '../../types';
-import type { Root, Element, ElementContent } from 'hast';
+import type { Root, Element, ElementContent, Text } from 'hast';
 import type { Transformer } from 'unified';
 import type { VFile } from 'vfile';
 
+import { phrasing } from 'hast-util-phrasing';
 import { visit, SKIP } from 'unist-util-visit';
 
 import { INLINE_COMPONENT_TAGS } from '../../lib/constants';
+import { parseTag } from '../../lib/utils/mdxish/mdxish-component-tag-parser';
 import { getComponentName } from '../../lib/utils/mdxish/mdxish-get-component-name';
 import {
   CUSTOM_PROP_BOUNDARIES,
@@ -19,11 +21,13 @@ import {
 interface Options {
   components: CustomComponents;
   processMarkdown: (markdownContent: string) => Root;
+  safeMode?: boolean;
 }
 
 // Foreign-content (SVG/MathML) roots — subtrees the component transform leaves
 // untouched (their children are namespaced XML, not HTML tags/components).
 const FOREIGN_CONTENT_ROOTS = new Set<string>(FOREIGN_CONTENT_TAGS);
+const CLOSING_TAG = /^<\/([\w.:-]+)\s*>$/;
 
 // The markdown parser already parsed inline components' children. Parsing them
 // again drops line breaks and turns escaped text back into markup (RM-19073).
@@ -95,7 +99,7 @@ function smartCamelCase(str: string): string {
 /** Check if a tag name represents actual HTML (not a custom component) */
 function isActualHtmlTag(tagName: string, originalExcerpt: string): boolean {
   if (STANDARD_HTML_TAGS.has(tagName.toLowerCase())) return true;
-  if (originalExcerpt.startsWith(`<${tagName}>`)) return true;
+  if (tagName === tagName.toLowerCase() && originalExcerpt.startsWith(`<${tagName}>`)) return true;
   if (tagName === 'code' && originalExcerpt.startsWith('`')) return true;
   return false;
 }
@@ -173,6 +177,48 @@ function parseTextChildren(
   }
 }
 
+// Literal tags go in their own `<p>` when the element held blocks or sat at the root.
+const isBlockElement = (node: ElementContent) =>
+  node.type === 'element' && STANDARD_HTML_TAGS.has(node.tagName) && !phrasing(node);
+
+/** The opening tag at `start`, extended one `>` at a time so a quoted `>` doesn't end it. */
+function openerAt(source: string, start: number) {
+  for (let end = source.indexOf('>', start); end !== -1; end = source.indexOf('>', end + 1)) {
+    const tag = source.slice(start, end + 1);
+    const parsed = parseTag(tag);
+    if (parsed) return { tag, name: parsed.tag, selfClosing: parsed.selfClosing };
+  }
+  return null;
+}
+
+/** The unknown element's own opening and closing tags as written in the source. */
+function sourceTags(node: Element, source: string): [string, string] {
+  const name = node.tagName.toLowerCase();
+  const start = node.position?.start.offset;
+  const end = node.position?.end.offset;
+  const opener = start === undefined ? null : openerAt(source, start);
+  if (!opener || opener.name.toLowerCase() !== name) return [`<${node.tagName}>`, ''];
+  if (opener.selfClosing || end === undefined) return [opener.tag, ''];
+
+  // Only an explicitly closed element ends on its own closing tag.
+  const closeStart = source.lastIndexOf('<', end - 1);
+  const closer = source.slice(closeStart, end);
+  const isOwnCloser = closeStart >= start + opener.tag.length && CLOSING_TAG.exec(closer)?.[1].toLowerCase() === name;
+  return [opener.tag, isOwnCloser ? closer : ''];
+}
+
+/** Safe mode: an unknown component shows its own source tags as text around its children. */
+function literalize(node: Element, parent: Element | Root, source: string): ElementContent[] {
+  const [opener, closer] = sourceTags(node, source);
+  const flow = parent.type === 'root' || node.children.some(isBlockElement);
+  const text = (value: string): ElementContent[] => {
+    if (!value) return [];
+    const t: Text = { type: 'text', value };
+    return flow ? [{ type: 'element', tagName: 'p', properties: {}, children: [t] }] : [t];
+  };
+  return [...text(opener), ...node.children, ...text(closer)];
+}
+
 /** Convert node properties from kebab-case/lowercase to camelCase */
 function normalizeProperties(node: Element): void {
   if (!node.properties) return;
@@ -194,7 +240,7 @@ function normalizeProperties(node: Element): void {
  * @param {Function} options.processMarkdown - Function to process markdown content
  * @returns {Transformer<Root, Root>} The transformer function
  */
-export const rehypeMdxishComponents = ({ components, processMarkdown }: Options): Transformer<Root, Root> => {
+export const rehypeMdxishComponents = ({ components, processMarkdown, safeMode }: Options): Transformer<Root, Root> => {
   return (tree: Root, vfile: VFile) => {
     // Merge any local bindings introduced by `export const/function` declarations
     // (collected by the evaluate-exports transformer) into the lookup map.
@@ -202,6 +248,7 @@ export const rehypeMdxishComponents = ({ components, processMarkdown }: Options)
     const allComponents = { ...components, ...localScope } as CustomComponents;
 
     const nodesToRemove: { index: number; parent: Element | Root }[] = [];
+    const source = vfile.toString();
 
     visit(tree, 'element', (node: Element, index, parent: Element | Root) => {
       if (index === undefined || !parent) return;
@@ -230,11 +277,15 @@ export const rehypeMdxishComponents = ({ components, processMarkdown }: Options)
 
       // Check original source for PascalCase tags (parser normalizes to lowercase)
       if (node.position?.start && node.position?.end) {
-        const original = vfile.toString().substring(node.position.start.offset, node.position.end.offset);
+        const original = source.substring(node.position.start.offset, node.position.end.offset);
         if (isActualHtmlTag(node.tagName, original)) return;
       }
 
       const componentName = getComponentName(node.tagName, allComponents);
+      if (!componentName && safeMode) {
+        parent.children.splice(index, 1, ...literalize(node, parent, source));
+        return [SKIP, index]; // revisit the spliced-in children, not the detached node
+      }
       if (!componentName) {
         nodesToRemove.push({ index, parent });
         return;

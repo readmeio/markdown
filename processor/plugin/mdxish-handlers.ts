@@ -47,6 +47,7 @@ const mdxJsxElementHandler: Handler = (state, node) => {
     properties: properties as Properties,
     children: state.all(node),
     ...(hasDeferredExpressions && { data: { deferredExpressions } }),
+    ...(node.position && { position: node.position }),
   };
   return jsxNode;
 };

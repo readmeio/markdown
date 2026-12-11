@@ -48,7 +48,7 @@ describe('safe mode keeps unknown component tags as text (CX-2092)', () => {
   describe('block tags', () => {
     it('keeps the tags and the markdown body', () => {
       expect(safe('<Foo>\n\nblock **child**\n\n</Foo>\n\nafter')).toBe(
-        '<p>&#x3C;Foo></p>\n<p>block <strong>child</strong></p>\n<p>&#x3C;/Foo></p>\n<p>after</p>',
+        '<p>&#x3C;Foo></p><p>block <strong>child</strong></p><p>&#x3C;/Foo></p>\n<p>after</p>',
       );
     });
 
@@ -67,7 +67,7 @@ describe('safe mode keeps unknown component tags as text (CX-2092)', () => {
 
     it('keeps a known component nested in an unknown one', () => {
       expect(safe(`<Foo>\n\n${CALLOUT}\nhi\n</Callout>\n\n</Foo>`)).toBe(
-        `<p>&#x3C;Foo></p>\n${CALLOUT}<p>hi</p></Callout>\n<p>&#x3C;/Foo></p>`,
+        `<p>&#x3C;Foo></p>${CALLOUT}<p>hi</p></Callout><p>&#x3C;/Foo></p>`,
       );
     });
   });
@@ -77,7 +77,7 @@ describe('safe mode keeps unknown component tags as text (CX-2092)', () => {
       ['list', '- Returns a List<String> of ids.\n- second', '<li>Returns a List&#x3C;String> of ids.</li>'],
       ['GFM table', '| Type |\n|---|\n| List<String> of ids |', '<td>List&#x3C;String> of ids</td>'],
       ['blockquote', '> Returns a List<String> of ids.', '<p>Returns a List&#x3C;String> of ids.</p>'],
-      ['blockquote block tag', '> <Foo>\n>\n> body\n>\n> </Foo>', '<p>&#x3C;Foo></p>\n<p>body</p>\n<p>&#x3C;/Foo></p>'],
+      ['blockquote block tag', '> <Foo>\n>\n> body\n>\n> </Foo>', '<p>&#x3C;Foo></p><p>body</p><p>&#x3C;/Foo></p>'],
       [
         'Callout body',
         `${CALLOUT}\nReturns a List<String> of ids.\n</Callout>`,
