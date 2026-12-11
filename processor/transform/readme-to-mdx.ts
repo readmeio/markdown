@@ -86,7 +86,7 @@ const readmeToMdx = (): Transform => tree => {
     parent.children.splice(index, 1, {
       type: 'mdxJsxFlowElement',
       name: 'FileDownload',
-      attributes: toAttributes(props, ['url', 'filename', 'extension']),
+      attributes: toAttributes(props, ['url', 'filename', 'extension', 'size', 'caption']),
       children: [],
     });
   });

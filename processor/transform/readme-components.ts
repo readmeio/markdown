@@ -244,7 +244,9 @@ const coerceJsxToMd =
           hProperties: {
             filename: hProperties.filename ?? '',
             url: hProperties.url ?? '',
+            ...(hProperties.caption && { caption: hProperties.caption }),
             ...(hProperties.extension && { extension: hProperties.extension }),
+            ...(hProperties.size && { size: hProperties.size }),
           },
         },
         position: node.position,

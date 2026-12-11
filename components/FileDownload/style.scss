@@ -1,46 +1,130 @@
-.markdown-body .file-download {
-  align-items: center;
-  border-radius: var(--border-radius-lg, 7.5px);
-  box-shadow: inset 0 0 0 1px rgba(black, 0.12);
-  color: var(--color-text-default, inherit);
-  display: inline-flex;
-  gap: 0.5em;
-  margin: 0.5em 0;
-  max-width: 100%;
-  padding: 0.65em 0.85em;
-  text-decoration: none;
-  transition:
-    background 0.2s ease,
-    box-shadow 0.2s ease;
+@import '../../styles/mixins/when-color-mode-dark.scss';
 
-  &:hover {
-    background: var(--color-surface-secondary, rgba(black, 0.04));
+.markdown-body .FileDownload {
+  --FileDownload-type-bg: var(--color-bg-accent-subtle, rgba(var(--color-bg-page-inverse-rgb, 0, 0, 0), 0.06));
+  --FileDownload-type-color: var(--color-text-default, inherit);
+
+  display: block;
+  margin: 1em 0;
+  width: 100%;
+
+  &-card {
+    align-items: center;
+    background: var(--color-bg-page, #fff);
+    border: 1px solid var(--color-border-default, rgba(black, 0.12));
+    border-radius: var(--border-radius-lg, 7.5px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em 1.25em;
+    padding: 1em 1.25em;
+  }
+
+  &-type {
+    align-items: center;
+    background: var(--FileDownload-type-bg);
+    border-radius: var(--border-radius, 5px);
+    color: var(--FileDownload-type-color);
+    display: flex;
+    flex-shrink: 0;
+    font-size: 0.65rem;
+    font-weight: 700;
+    height: 2.75rem;
+    justify-content: center;
+    letter-spacing: 0.02em;
+    width: 2.75rem;
+
+    &_pdf {
+      --FileDownload-type-bg: rgba(234, 82, 43, 0.12);
+      --FileDownload-type-color: #c4431a;
+    }
+
+    &_csv,
+    &_json {
+      --FileDownload-type-bg: rgba(56, 139, 253, 0.1);
+      --FileDownload-type-color: #1a5fb4;
+    }
+
+    &_zip {
+      --FileDownload-type-bg: rgba(130, 80, 223, 0.1);
+      --FileDownload-type-color: #6b3fa0;
+    }
+  }
+
+  &-typeLabel {
+    line-height: 1;
+    text-align: center;
+  }
+
+  &-meta {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.15em;
+    min-width: 0;
+  }
+
+  &-name {
+    color: var(--color-text-default, inherit);
+    font-weight: var(--font-weight-medium, 500);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-details {
+    color: var(--color-text-minimum, rgba(black, 0.55));
+    font-size: 0.875em;
+    line-height: 1.4;
+  }
+
+  &-action {
+    align-items: center;
+    border: 1px solid var(--color-border-default, rgba(black, 0.15));
+    border-radius: var(--border-radius-lg, 7.5px);
+    color: var(--color-text-default, inherit);
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 0.875em;
+    font-weight: var(--font-weight-medium, 500);
+    gap: 0.4em;
+    line-height: 1.2;
+    margin-left: auto;
+    padding: 0.45em 0.85em;
     text-decoration: none;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover {
+      background: var(--color-bg-accent-subtle, rgba(black, 0.04));
+      border-color: var(--color-border-heavy, rgba(black, 0.2));
+      text-decoration: none;
+    }
+
+    @include when-color-mode-dark('.rm-ReadMe') {
+      &:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+    }
   }
 
-  &-extension {
-    color: var(--color-text-muted, rgba(black, 0.55));
-    font-size: 0.75em;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  &-icon {
+  &-actionIcon {
     background: currentColor;
     flex-shrink: 0;
-    height: 1.1em;
+    height: 1em;
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='currentColor' d='M8 1a1 1 0 0 1 1 1v5.586l1.293-1.293a1 1 0 0 1 1.414 1.414l-3 3a1 1 0 0 1-1.414 0l-3-3a1 1 0 1 1 1.414-1.414L7 7.586V2a1 1 0 0 1 1-1Z'/%3E%3Cpath fill='currentColor' d='M2 12.5A1.5 1.5 0 0 1 3.5 11h9a1.5 1.5 0 0 1 0 3h-9A1.5 1.5 0 0 1 2 12.5Z'/%3E%3C/svg%3E");
     mask-position: center;
     mask-repeat: no-repeat;
     mask-size: contain;
-    opacity: 0.72;
-    width: 1.1em;
+    opacity: 0.85;
+    width: 1em;
   }
 
-  &-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  &-caption {
+    color: var(--color-text-minimum, rgba(black, 0.55));
+    font-size: 0.875em;
+    line-height: 1.4;
+    margin-top: 0.65em;
+    text-align: center;
   }
 }
