@@ -41,6 +41,7 @@ import headingIdsTransformer from '../processor/transform/mdxish/heading-ids';
 import generateSlugForHeadings from '../processor/transform/mdxish/heading-slugs';
 import mdxishImagesToJsx from '../processor/transform/mdxish/images-to-jsx';
 import mdxishInlineWrappersToJsx from '../processor/transform/mdxish/inline-wrappers-to-jsx';
+import literalizeUnknownComponents from '../processor/transform/mdxish/literalize-unknown-components';
 import magicBlockTransformer from '../processor/transform/mdxish/magic-blocks/magic-block-transformer';
 import mdxishHtmlBlocks from '../processor/transform/mdxish/mdxish-html-blocks';
 import mdxishJsxToMdast from '../processor/transform/mdxish/mdxish-jsx-to-mdast';
@@ -265,6 +266,7 @@ export function mdxishRenderProcessor(opts: MdxishOpts = {}) {
     .use(safeMode ? undefined : evaluateStyleBlockExpressions) // Evaluate `<style>{`...`}</style>` template literals into plain CSS
     .use(variablesCodeResolver, { variables }) // Resolve <<...>> and {user.*} inside code and inline code nodes
     .use(noTranslateBlocksToDiv) // Block <NoTranslate> renders as a div, inline stays a span
+    .use(safeMode ? literalizeUnknownComponents : undefined, { components }) // Render unknown component tags as text instead of removing them
     .use(remarkRehype, { allowDangerousHtml: true, handlers: mdxComponentHandlers })
     .use(preserveBooleanProperties) // RehypeRaw converts boolean properties to empty strings
     .use(rehypeRaw, { passThrough: ['html-block', 'mdx-jsx'] }) // MDX JSX nodes bypass parse5's string-only HTML round-trip
@@ -277,7 +279,6 @@ export function mdxishRenderProcessor(opts: MdxishOpts = {}) {
     .use(generateSlugForHeadings)
     .use(rehypeMdxishComponents, {
       components,
-      safeMode,
       // eslint-disable-next-line @typescript-eslint/no-use-before-define -- component bodies render through mdxish() again
       processMarkdown: (markdown: string) => mdxish(markdown, opts),
     });

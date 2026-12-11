@@ -167,6 +167,7 @@ export const HTML_BLOCK_TAG_NAMES: ReadonlySet<string> = new Set(htmlBlockNames)
  * set per the HTML spec, so transforms can treat these roots as opaque islands.
  */
 export const FOREIGN_CONTENT_TAGS = ['svg', 'math'] as const;
+export const FOREIGN_CONTENT_ROOTS: ReadonlySet<string> = new Set(FOREIGN_CONTENT_TAGS);
 
 /**
  * HTML void elements — elements that have no closing tag and no children.
