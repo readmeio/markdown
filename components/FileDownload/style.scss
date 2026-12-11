@@ -77,8 +77,8 @@
     line-height: 1.4;
   }
 
-  a#{&}-action,
-  &-action {
+  // Beat `.markdown-body a[href] { text-decoration: underline }` in gfm (same specificity, later in the bundle).
+  a[href].FileDownload-action {
     align-items: center;
     border: 1px solid var(--color-border-default, rgba(black, 0.15));
     border-radius: var(--border-radius-lg, 7.5px);
@@ -92,6 +92,7 @@
     margin-left: auto;
     padding: 0.45em 0.85em;
     text-decoration: none;
+    text-decoration-line: none;
     transition:
       background 0.15s ease,
       border-color 0.15s ease;
@@ -102,6 +103,7 @@
     &:hover,
     &:visited {
       text-decoration: none;
+      text-decoration-line: none;
     }
 
     &:hover {
