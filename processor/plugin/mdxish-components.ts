@@ -10,7 +10,7 @@ import { getComponentName } from '../../lib/utils/mdxish/mdxish-get-component-na
 import {
   CUSTOM_PROP_BOUNDARIES,
   CSS_STYLE_PROP_BOUNDARIES,
-  FOREIGN_CONTENT_TAGS,
+  FOREIGN_CONTENT_ROOTS,
   REACT_HTML_PROP_BOUNDARIES,
   RUNTIME_COMPONENT_TAGS,
   STANDARD_HTML_TAGS,
@@ -20,10 +20,6 @@ interface Options {
   components: CustomComponents;
   processMarkdown: (markdownContent: string) => Root;
 }
-
-// Foreign-content (SVG/MathML) roots — subtrees the component transform leaves
-// untouched (their children are namespaced XML, not HTML tags/components).
-const FOREIGN_CONTENT_ROOTS = new Set<string>(FOREIGN_CONTENT_TAGS);
 
 // The markdown parser already parsed inline components' children. Parsing them
 // again drops line breaks and turns escaped text back into markup (RM-19073).
