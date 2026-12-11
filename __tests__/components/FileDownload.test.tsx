@@ -101,7 +101,7 @@ describe('FileDownload', () => {
     );
 
     expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<figure class="FileDownload FileDownload_pdf"><div class="FileDownload-card"><div aria-hidden="true" class="FileDownload-type FileDownload-type_pdf"><span class="FileDownload-typeLabel">PDF</span></div><div class="FileDownload-meta"><span class="FileDownload-name">quarterly-report.pdf</span><span class="FileDownload-details">PDF · 2MB</span></div><a class="FileDownload-action" download="quarterly-report.pdf" href="https://files.readme.io/project-files/quarterly-report.pdf" rel="noopener noreferrer"><span aria-hidden="true" class="FileDownload-actionIcon"></span>Download</a></div></figure>"`,
+      `"<figure class="FileDownload FileDownload_pdf"><div class="FileDownload-card"><div aria-hidden="true" class="FileDownload-type FileDownload-type_pdf"><span class="FileDownload-typeLabel">PDF</span></div><div class="FileDownload-meta"><span class="FileDownload-name">quarterly-report.pdf</span><span class="FileDownload-details">PDF · 2MB</span></div><a class="FileDownload-action" download="quarterly-report.pdf" href="https://files.readme.io/project-files/quarterly-report.pdf" rel="noopener noreferrer">Download</a></div></figure>"`,
     );
   });
 });

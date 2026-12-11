@@ -70,7 +70,6 @@ const FileDownload = ({ caption, children, extension, filename = '', size, url =
           {details ? <span className="FileDownload-details">{details}</span> : null}
         </div>
         <a className="FileDownload-action" download={downloadName} href={url} rel="noopener noreferrer">
-          <span aria-hidden className="FileDownload-actionIcon" />
           Download
         </a>
       </div>
