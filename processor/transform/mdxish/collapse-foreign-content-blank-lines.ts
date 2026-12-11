@@ -16,7 +16,7 @@ const TAG_BODY = '(?:"[^"]*"|\'[^\']*\'|[^>\'"])*?';
 // One whole svg/math tag (opener, self-closer, or closer), matched whole so attributes
 // and `>` may span lines. The `[\s/>]` boundary after the root name keeps `<svgfoo>`/
 // `<svg-icon>` out. Group 1 is `/` only for a self-closer.
-export const FOREIGN_TAG_RE = new RegExp(
+const FOREIGN_TAG_RE = new RegExp(
   `<(?:${ROOT_ALT})(?=[\\s/>])${TAG_BODY}(/)?>|</(?:${ROOT_ALT})(?=[\\s/>])${TAG_BODY}>`,
   'gi',
 );
