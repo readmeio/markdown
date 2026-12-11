@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 
 import MdxSyntaxError from '../errors/mdx-syntax-error';
 import hardBreaksPlugin from '../processor/plugin/hard-breaks';
+import { mdComponentsSanitizeSchema, rehypeMdComponents } from '../processor/plugin/md-components';
 import { recmaStripTags, rehypeStripTags } from '../processor/plugin/strip-tags';
 import { rehypeToc } from '../processor/plugin/toc';
 import {
@@ -36,14 +37,18 @@ export type CompileOpts = CompileOptions & {
   useTailwind?: boolean;
 };
 
-const sanitizeSchema = deepmerge(defaultSchema, {
-  attributes: {
-    a: ['target'],
+const sanitizeSchema = deepmerge.all([
+  defaultSchema,
+  mdComponentsSanitizeSchema,
+  {
+    attributes: {
+      a: ['target'],
+    },
+    protocols: {
+      href: ['doc', 'ref', 'blog', 'changelog', 'page'],
+    },
   },
-  protocols: {
-    href: ['doc', 'ref', 'blog', 'changelog', 'page'],
-  },
-});
+]);
 
 const compile = (
   text: string,
@@ -105,7 +110,7 @@ const compile = (
         passThrough: ['mdxjsEsm'],
       },
     ]);
-    rehypePlugins.push([rehypeSanitize, sanitizeSchema]);
+    rehypePlugins.push([rehypeSanitize, sanitizeSchema], rehypeMdComponents);
   }
 
   const recmaPlugins: PluggableList = [...(userRecmaPlugins ?? [])];
