@@ -963,6 +963,81 @@ Just one line.
       expect(html).not.toContain('&lt;/li>');
     });
 
+    it('strips a doubled </li> after htmlparser2 already closed the sibling <li>', () => {
+      const doc = `<Table>
+  <thead><tr><th>Parameters</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>targeting</td>
+      <td>
+        A nested array element with following elements:<ul><li>**keywords**: ONLY APPLICABLE FOR KEYWORD TARGETING<ul><li>keywordText: string data type</li><li>matchType: string data type Values: broad, exact</li></ul></li><p>***Note:*** only Exact match type is allowed for negative keywords</p><ul><li>**contexual**: ONLY APPLICABLE FOR CONTEXTUAL TARGETING<ul><li>id: integer data type</li><li>reach: string data type<br /> Values: \`"tier_1", "tier_2", "tier_3", "tier_4", "tier_5", "tier_6", "tier_7"\`</li></ul></li></ul><p>***Note:*** This is how tiers in API call map to the representation on ad center UI: <br />Tier mapping\`: low = [tier_1, tier_2], mid = [tier_3, tier_4], high = [tier_5, tier_6, tier_7]\`</p><ul><li>behavioral: ONLY APPLICABLE FOR BEHAVIORAL TARGETING<ul><li>audienceType: string data type Values:<ul><li>retail</li><li>brand</li><li>persona</li><li>custom</li></ul></li></li><li>attribute: string data type Values:<ul><li>For category:<ul><li>historical</li><li>predictive</li></ul></li><li>For brand:<ul><li>historical</li><li>predictive</li><li>lapsed\\_buyers</li></ul><li>For persona:<ul><li>lifestyle</li><li>lifestage</li></ul></ul><li>id:integer data type</li></li></ul><li>runOfSite ONLY APPLICABLE FOR ROS TARGETING:<br />string data type, Value: true</li><li>geoTargets<ul><li>id: integer data type<br /><br /><em>***Note:***<ol><li>If Geo targeting is not specified, the default Country (US) level targeting will be applied</li><li>IDs with isDisabled = true from POST/api/v1/targeting/list cannot be used for targeting</li></ol></em></li></ul></li></ul></li></ul>
+      </td>
+    </tr>
+  </tbody>
+</Table>`;
+      expect(collectNodes(astProcessor(doc), 'table')).toHaveLength(1);
+
+      const html = toHtml(findAllElementsByTagName(mdxish(doc), 'table')[0]);
+      expect(html).not.toContain('&#x3C;/');
+      [
+        'keywordText',
+        'lifestage',
+        'lapsed',
+        'id:integer data type',
+        'runOfSite',
+        'cannot be used for targeting',
+      ].forEach(text => expect(html).toContain(text));
+    });
+
+    it.each([['<p>a</p></p>'], ['x</p>'], ['<ul><li>a</li></li ></ul>']])(
+      'strips the stray closer in %s alongside another repair',
+      cell => {
+        const doc = `<Table>
+  <thead><tr><th>A</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>${cell} <b>x</td>
+    </tr>
+  </tbody>
+</Table>`;
+        expect(collectNodes(astProcessor(doc), 'table')).toHaveLength(1);
+      },
+    );
+
+    it.each([
+      ['<textarea><b>x</textarea>', '<textarea>&#x3C;b>x</textarea>'],
+      ['<textarea></li></ul><b>raw</textarea>', '<textarea>&#x3C;/li>&#x3C;/ul>&#x3C;b>raw</textarea>'],
+      ['<title></b>doc</title>', '<title>&#x3C;/b>doc</title>'],
+      ['<textarea><b>x</b></textarea>', '<textarea>&#x3C;b>x&#x3C;/b></textarea>'],
+      ['<a href="#" title="a > <b>y</b>">link</a>', 'title="a > <b>y</b>"'],
+    ])('keeps %s as text', (body, expected) => {
+      const doc = `<Table>
+  <thead><tr><th>A</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>${body} <i>z</i></i></td>
+    </tr>
+  </tbody>
+</Table>`;
+      expect(collectNodes(astProcessor(doc), 'table')).toHaveLength(1);
+      expect(toHtml(findAllElementsByTagName(mdxish(doc), 'table')[0])).toContain(expected);
+    });
+
+    it('keeps the cells after an unclosed <textarea>', () => {
+      const doc = `<table>
+<tr><td><textarea>x</td><td>keep</td></tr>
+</table>`;
+      expect(toHtml(mdxish(doc))).toContain('keep');
+    });
+
+    it('keeps an uppercase </BR> as a line break', () => {
+      const doc = `<table>
+<tr><td>one</BR>two</td></tr>
+</table>`;
+      const html = toHtml(findAllElementsByTagName(mdxish(doc), 'table')[0]);
+      expect(html).toMatch(/one<br>two/);
+    });
+
     it('escapes a non-HTML tag name instead of trying to close it', () => {
       const doc = `<Table>
   <thead><tr><th>A</th><th>B</th></tr></thead>
