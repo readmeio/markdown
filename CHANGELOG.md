@@ -1,6 +1,12 @@
 Changelog
 ===
 
+## Version 16.2.6
+### 🛠 Fixes & Updates
+
+* keep nested inline code in a single box ([#1695](https://github.com/readmeio/markdown/issues/1695)) ([cecfb43](https://github.com/readmeio/markdown/commit/cecfb43b206f6d635e4a9977de13290e2e5c778e))
+* **mdxish:** keep same-name components on one line as siblings ([#1672](https://github.com/readmeio/markdown/issues/1672)) ([bf06c2d](https://github.com/readmeio/markdown/commit/bf06c2d1e91beb8135971d9b19f68523798bf1f8))
+
 ## Version 16.2.5
 ### 🛠 Fixes & Updates
 
