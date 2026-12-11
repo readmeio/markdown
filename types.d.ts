@@ -242,6 +242,11 @@ declare module 'mdast' {
     tokenized?: boolean;
   }
 
+  interface HtmlData {
+    /** Set by the `mdxComponent` tokenizer: length of the content after the closing tag on its line. */
+    trailingLength?: number;
+  }
+
   interface TableData {
     /** Authored as lowercase `<table>`; the serializer keeps that spelling when there is no alignment to encode. */
     lowercaseTable?: boolean;

@@ -1,4 +1,4 @@
-import type { Node, Parent, RootContent } from 'mdast';
+import type { Html, Node, Parent, RootContent } from 'mdast';
 import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx-jsx';
 import type { Plugin } from 'unified';
 
@@ -149,6 +149,24 @@ const parseSibling = (
     (parent.children as Node[]).splice(index + 1, 0, ...siblingNodes);
     siblingNodes.forEach(siblingNode => promoted.add(siblingNode));
   }
+};
+
+/**
+ * Index in `contentAfterTag` of the closer the tokenizer depth-matched, so
+ * `<A>…</A><A>…</A>` splits at the first `</A>`. Untokenized nodes fall back to the last closer.
+ */
+const componentClosingTagIndex = (
+  node: Pick<Html, 'data' | 'value'>,
+  contentAfterTag: string,
+  bodyStart: number,
+  closingTagStr: string,
+): number => {
+  const { trailingLength } = node.data ?? {};
+  if (trailingLength !== undefined) {
+    const index = node.value.length - trailingLength - closingTagStr.length - bodyStart;
+    if (index >= 0 && contentAfterTag.startsWith(closingTagStr, index)) return index;
+  }
+  return contentAfterTag.lastIndexOf(closingTagStr);
 };
 
 interface ComponentNodeOptions {
@@ -314,7 +332,9 @@ function promoteComponentBlocks(tree: Parent, safeMode: boolean, documentSource:
     }
 
     // Case 2: Self-contained block (closing tag in content)
-    const closingTagIndex = isPlainLowercaseHtml ? plainClosingTagIndex : contentAfterTag.lastIndexOf(closingTagStr);
+    const closingTagIndex = isPlainLowercaseHtml
+      ? plainClosingTagIndex
+      : componentClosingTagIndex(node, contentAfterTag, bodyStart, closingTagStr);
     if (closingTagIndex >= 0) {
       // Left as authored: parseMdChildren needs the original columns to dedent by, and
       // it clears the blank edges itself.

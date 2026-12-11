@@ -13,7 +13,9 @@ export interface OpaqueRegionHost {
   nok: State;
 }
 
-// Code spans, fences and `{…}` expressions inside a tag. A `<` or `>` in one is not a tag,
+const COMMENT_OPEN: Code[] = [codes.exclamationMark, codes.dash, codes.dash];
+
+// Code spans, fences, HTML comments and `{…}` expressions inside a tag. A `<` or `>` in one is not a tag,
 // so a tokenizer walks them here and gets its own state back once they close.
 export function createOpaqueRegions({ effects, nok, consume, lineEnding }: OpaqueRegionHost) {
   // Where the open region hands back.
@@ -33,6 +35,10 @@ export function createOpaqueRegions({ effects, nok, consume, lineEnding }: Opaqu
   let runLength = 0;
   // A backtick run needs a partner before a blank line or the end, else it is literal text.
   const codeSpanCloses: Construct = { tokenize: tokenizeCodeSpanCloses, partial: true };
+  let commentDashes = 0;
+  // Set once a lookahead finds no `-->` before the end, so later `<!--` skip the rescan.
+  let commentNeverCloses = false;
+  const commentCloses: Construct = { tokenize: tokenizeCommentCloses, partial: true };
 
   /** Entry at a `{`. Hands back to `next` once the matching `}` is consumed. */
   function braceExpression(code: Code, next: State): State | undefined {
@@ -56,6 +62,14 @@ export function createOpaqueRegions({ effects, nok, consume, lineEnding }: Opaqu
     after = next;
     runLength = 0;
     return countTildes(code);
+  }
+
+  /** Entry at the `!` after a `<`. Hands back to `next` after `-->`, or at once if this is no comment. */
+  function htmlComment(code: Code, next: State): State | undefined {
+    after = next;
+    commentDashes = 0;
+    if (commentNeverCloses) return after(code);
+    return effects.check(commentCloses, inComment, after)(code);
   }
 
   // ── `{…}` expressions ─────────────────────────────────────────────────────
@@ -221,6 +235,49 @@ export function createOpaqueRegions({ effects, nok, consume, lineEnding }: Opaqu
     return codeSpanCloseSize === codeSpanOpenSize ? after(code) : inCodeSpan(code);
   }
 
+  // ── HTML comments ─────────────────────────────────────────────────────────
+
+  // Looks ahead for `!--` and a later `-->`, consuming nothing. An unclosed `<!--` is literal, as in CommonMark.
+  function tokenizeCommentCloses(fx: Effects, closes: State, stays: State): State {
+    let opened = 0;
+    let dashes = 0;
+
+    function open(code: Code): State | undefined {
+      if (code !== COMMENT_OPEN[opened]) return stays(code);
+      opened += 1;
+      fx.consume(code);
+      if (opened < COMMENT_OPEN.length) return open;
+      dashes = 2;
+      return scan;
+    }
+
+    function scan(code: Code): State | undefined {
+      if (code === null) {
+        commentNeverCloses = true;
+        return stays(code);
+      }
+      if (code === codes.greaterThan && dashes >= 2) return closes(code);
+      dashes = code === codes.dash ? dashes + 1 : 0;
+      fx.consume(code);
+      return scan;
+    }
+
+    return open;
+  }
+
+  // Counting dashes from the opener's `--` also closes `<!-->` and `<!--->`, as CommonMark does.
+  function inComment(code: Code): State | undefined {
+    if (code === null) return nok(code);
+    if (markdownLineEnding(code)) {
+      commentDashes = 0;
+      return lineEnding(code, inComment);
+    }
+    const closes = code === codes.greaterThan && commentDashes >= 2;
+    commentDashes = code === codes.dash ? commentDashes + 1 : 0;
+    consume(code);
+    return closes ? after : inComment;
+  }
+
   // ── Fences ────────────────────────────────────────────────────────────────
 
   function countTildes(code: Code): State | undefined {
@@ -274,5 +331,5 @@ export function createOpaqueRegions({ effects, nok, consume, lineEnding }: Opaqu
     return inFencedCode(code);
   }
 
-  return { braceExpression, backticks, tildes };
+  return { braceExpression, backticks, htmlComment, tildes };
 }

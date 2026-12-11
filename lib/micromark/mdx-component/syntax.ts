@@ -16,6 +16,7 @@ declare module 'micromark-util-types' {
   interface TokenTypeMap {
     mdxComponent: 'mdxComponent';
     mdxComponentData: 'mdxComponentData';
+    mdxComponentTrailing: 'mdxComponentTrailing';
   }
 }
 
@@ -417,6 +418,12 @@ function createTokenize(mode: 'flow' | 'text') {
         return bodyAngleRun;
       }
 
+      // A tag inside `<!-- … -->` is commented out, so it must not close or nest this one.
+      if (code === codes.exclamationMark) {
+        atLineStart = false;
+        return regions.htmlComment(code, body);
+      }
+
       if (code === codes.slash) {
         if (onOpenerLine) openerLineCloses += 1;
         effects.consume(code);
@@ -544,10 +551,21 @@ function createTokenize(mode: 'flow' | 'text') {
         effects.exit('mdxComponent');
         return ok(code);
       }
-      // Flow: trailing chars on the line are captured into the token so the
-      // component transformer can reparse them as siblings after the block.
+      // Flow: trailing chars on the line get their own token, so the component
+      // transformer knows where this closer ends and reparses the rest as siblings.
+      effects.exit('mdxComponentData');
+      effects.enter('mdxComponentTrailing');
+      return trailing(code);
+    }
+
+    function trailing(code: Code): State | undefined {
+      if (code === null || markdownLineEnding(code)) {
+        effects.exit('mdxComponentTrailing');
+        effects.exit('mdxComponent');
+        return ok(code);
+      }
       effects.consume(code);
-      return afterClose;
+      return trailing;
     }
 
     // Whitespace-only to the line ending keeps the flow block; any other
