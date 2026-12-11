@@ -2019,6 +2019,52 @@ exports[`MDX↔MDXish equivalence > style-and-jsx-expressions 1`] = `
 }
 `;
 
+exports[`MDX↔MDXish equivalence > table-bare-rows 1`] = `
+{
+  "changes": [
+    {
+      "kind": "tag",
+      "left": "table",
+      "path": "/table[1]",
+      "right": "div",
+      "severity": "structural",
+    },
+    {
+      "kind": "tag",
+      "left": "table",
+      "path": "/table[2]",
+      "right": "div",
+      "severity": "structural",
+    },
+    {
+      "attrName": "class",
+      "kind": "attr",
+      "left": "rdmd-table",
+      "path": "/div[3]",
+      "right": "readme-tailwind",
+      "severity": "structural",
+    },
+    {
+      "attrName": "class",
+      "kind": "attr",
+      "left": "rdmd-table-inner",
+      "path": "/div[3]/div[0]",
+      "right": "rdmd-table",
+      "severity": "structural",
+    },
+    {
+      "kind": "tag",
+      "left": "table",
+      "path": "/div[3]/div[0]/table[0]",
+      "right": "div",
+      "severity": "structural",
+    },
+  ],
+  "severity": "structural",
+  "status": "differ",
+}
+`;
+
 exports[`MDX↔MDXish equivalence > table-in-callout 1`] = `
 {
   "changes": [

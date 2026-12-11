@@ -201,7 +201,11 @@ describe('evaluateExpressions', () => {
         '<Accordion title="t">\n{[1, 2].map(n => (\n  <Callout key={n} theme="ok">{n}</Callout>\n))}\n</Accordion>',
         '<Accordion title="t"><Callout theme="ok"><p>1</p></Callout><Callout theme="ok"><p>2</p></Callout></Accordion>',
       ],
-      ['a Table cell', '<Table>\n<tr>\n<td>\n{1 +\n1}\n</td>\n</tr>\n</Table>', '<table><tr><td>2</td></tr></table>'],
+      [
+        'a Table cell',
+        '<Table>\n<tr>\n<td>\n{1 +\n1}\n</td>\n</tr>\n</Table>',
+        '<table><tbody><tr><td>2</td></tr></tbody></table>',
+      ],
     ])('should evaluate a multiline expression inside %s', (_name, doc, expected) => {
       expect(mix(doc)).toBe(expected);
     });
