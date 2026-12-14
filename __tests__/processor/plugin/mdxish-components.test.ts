@@ -115,6 +115,34 @@ hello
  * `export` (e.g. "export Lorem Ipsum") can be mistaken for a JS
  * export statement.
  */
+describe('unwrapUnknownComponents (safe mode)', () => {
+  const paragraphChildren = (md: string) => {
+    const [paragraph] = mdxish(md, { safeMode: true }).children;
+    return paragraph.type === 'element' ? paragraph.children : [];
+  };
+
+  it('unwraps nested and sibling unknown components in place', () => {
+    expect(paragraphChildren('a <Foo>b <Bar>c</Bar> d</Foo> e <Baz>f</Baz> g')).toMatchObject([
+      { type: 'text', value: 'a ' },
+      { type: 'text', value: 'b ' },
+      { type: 'text', value: 'c' },
+      { type: 'text', value: ' d' },
+      { type: 'text', value: ' e ' },
+      { type: 'text', value: 'f' },
+      { type: 'text', value: ' g' },
+    ]);
+  });
+
+  it('keeps known components inside an unknown one', () => {
+    const Known = {} as CustomComponents[string];
+    const [paragraph] = mdxish('a <Foo><Known>x</Known></Foo> b', { safeMode: true, components: { Known } }).children;
+    expect(paragraph).toMatchObject({
+      tagName: 'p',
+      children: [{ value: 'a ' }, { type: 'element', tagName: 'Known' }, { value: ' b' }],
+    });
+  });
+});
+
 describe('recovering from "export"/"import" text inside a component', () => {
   it('does not crash when a component text child begins with the literal word "export"', () => {
     const md = 'See the <Anchor href="/x">export Lorem Ipsum</Anchor> feature.';
