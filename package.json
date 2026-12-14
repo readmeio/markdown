@@ -43,6 +43,7 @@
   "scripts": {
     "build": "webpack --mode production && npm run build-types",
     "build-types": "npx tsc --declaration --emitDeclarationOnly --declarationDir ./dist --skipLibCheck",
+    "build:preview": "webpack --mode production --config ./webpack.preview.js && node scripts/stage-preview.cjs",
     "build:verify": "npm run build && npm run verify-exports",
     "format": "npx oxlint --fix && npx oxfmt --write",
     "lint": "tsc --noEmit --skipLibCheck && npx oxlint && npx oxfmt --check",
