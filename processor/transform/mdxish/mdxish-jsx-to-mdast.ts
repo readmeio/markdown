@@ -1,4 +1,13 @@
-import type { Anchor, Callout, NoTranslate, EmbedBlock, ImageAlign, ImageBlock, Recipe } from '../../../types';
+import type {
+  Anchor,
+  Callout,
+  NoTranslate,
+  EmbedBlock,
+  ImageAlign,
+  ImageBlock,
+  Recipe,
+  UnresolvedAttributes,
+} from '../../../types';
 import type { MagicBlockEmbed, MagicBlockImage } from './magic-blocks/types';
 import type { FigureNode } from './types';
 import type { Html, Node, Paragraph, Parent, PhrasingContent, RootContent, Table, TableCell, TableRow } from 'mdast';
@@ -27,6 +36,22 @@ function toBool(value: boolean | string | undefined): boolean | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'boolean') return value;
   return value !== '' && value !== 'false';
+}
+
+/**
+ * The element's expression attributes that didn't fold to a literal: `getAttrs` hands those back as
+ * their raw source. Read before any coercion (e.g. image `border` to a boolean) so the source is intact.
+ */
+function getUnresolvedAttributes(
+  jsx: MdxJsxFlowElement | MdxJsxTextElement,
+  attrs: object,
+): UnresolvedAttributes | undefined {
+  const unresolved: UnresolvedAttributes = {};
+  jsx.attributes.forEach(attr => {
+    if (attr.type !== 'mdxJsxAttribute' || !attr.value || typeof attr.value === 'string') return;
+    if (Reflect.get(attrs, attr.name) === attr.value.value) unresolved[attr.name] = attr.value.value;
+  });
+  return Object.keys(unresolved).length ? unresolved : undefined;
 }
 
 function extractText(nodes: RootContent[]): string {
@@ -285,6 +310,7 @@ interface RecipeAttrs {
 const transformAnchor = (jsx: MdxJsxTextElement): Anchor => {
   const attrs = getAttrs<Anchor['data']['hProperties']>(jsx);
   const { href = '', label, target, title } = attrs;
+  const unresolvedAttributes = getUnresolvedAttributes(jsx, attrs);
 
   return {
     type: NodeTypes.anchor,
@@ -297,6 +323,7 @@ const transformAnchor = (jsx: MdxJsxTextElement): Anchor => {
         ...(target && { target }),
         ...(title && { title }),
       },
+      ...(unresolvedAttributes && { unresolvedAttributes }),
     },
     position: jsx.position,
   };
@@ -344,6 +371,7 @@ const transformImage = (jsx: MdxJsxFlowElement, documentSource: string): ImageBl
     wrap,
   } = attrs;
 
+  const unresolvedAttributes = getUnresolvedAttributes(jsx, attrs);
   const validAlign = toImageAlign(align);
   const sizing = width !== undefined ? String(width) : undefined;
 
@@ -382,6 +410,7 @@ const transformImage = (jsx: MdxJsxFlowElement, documentSource: string): ImageBl
     data: {
       hName: 'img',
       hProperties,
+      ...(unresolvedAttributes && { unresolvedAttributes }),
     },
     position: jsx.position,
   };
@@ -393,6 +422,7 @@ const transformImage = (jsx: MdxJsxFlowElement, documentSource: string): ImageBl
 const transformCallout = (jsx: MdxJsxFlowElement): Callout => {
   const attrs = getAttrs<CalloutAttrs>(jsx);
   const { empty: explicitEmpty = false, icon = '', theme = '' } = attrs;
+  const unresolvedAttributes = getUnresolvedAttributes(jsx, attrs);
 
   // children[0] is the title slot. Prepend an empty-paragraph placeholder
   // when JSX has no leading heading, otherwise the body round-trips into it.
@@ -412,6 +442,7 @@ const transformCallout = (jsx: MdxJsxFlowElement): Callout => {
         icon,
         theme,
       },
+      ...(unresolvedAttributes && { unresolvedAttributes }),
     },
     position: jsx.position,
   };

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
+import type { UnresolvedAttributes } from '../types';
 import type { Root as HastRoot } from 'hast';
 import type { Heading, Node, Root as MdastRoot, Root, Text } from 'mdast';
 import type { MdxJsxFlowElement, MdxJsxTextElement, MdxFlowExpression, MdxjsEsm } from 'mdast-util-mdx';
@@ -329,6 +330,23 @@ export const toAttributes = (object: Record<string, unknown>, keys: string[] = [
   });
 
   return attributes;
+};
+
+/**
+ * Writes attributes back as `{expr}` while their value is still the unresolved expression
+ * source the parser recorded; a value the user has since changed stays a quoted string.
+ */
+export const restoreUnresolvedAttributes = (
+  attributes: MdxJsxAttribute[],
+  unresolved: UnresolvedAttributes | undefined,
+): MdxJsxAttribute[] => {
+  if (!unresolved) return attributes;
+
+  return attributes.map(attr => {
+    const source = unresolved[attr.name];
+    if (typeof source !== 'string' || attr.value !== source) return attr;
+    return { ...attr, value: { type: 'mdxJsxAttributeValueExpression', value: source } };
+  });
 };
 
 /**
