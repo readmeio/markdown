@@ -59,7 +59,7 @@ describe('variables transformer', () => {
     [
       'a table cell',
       '<Table><tr><td>{user.name}</td></tr></Table>',
-      '<table><tr><td><variable name="name"></variable></td></tr></table>',
+      '<table><tbody><tr><td><variable name="name"></variable></td></tr></tbody></table>',
     ],
     ['the root, split across lines', '{user.name\n}', '<variable name="name"></variable>'],
   ])('keeps a lone variable in %s bare, with no paragraph around it', (_name, doc, expected) => {
