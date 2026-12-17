@@ -108,13 +108,6 @@ hello
   });
 });
 
-/**
- * A component's plain-text child is recursively re-parsed as its own
- * standalone markdown document (via `processMarkdown`), so nested
- * markdown/JSX inside it that happens to start with the literal word
- * `export` (e.g. "export Lorem Ipsum") can be mistaken for a JS
- * export statement.
- */
 describe('unwrapUnknownComponents (safe mode)', () => {
   const paragraphChildren = (md: string) => {
     const [paragraph] = mdxish(md, { safeMode: true }).children;
@@ -143,6 +136,13 @@ describe('unwrapUnknownComponents (safe mode)', () => {
   });
 });
 
+/**
+ * A component's plain-text child is recursively re-parsed as its own
+ * standalone markdown document (via `processMarkdown`), so nested
+ * markdown/JSX inside it that happens to start with the literal word
+ * `export` (e.g. "export Lorem Ipsum") can be mistaken for a JS
+ * export statement.
+ */
 describe('recovering from "export"/"import" text inside a component', () => {
   it('does not crash when a component text child begins with the literal word "export"', () => {
     const md = 'See the <Anchor href="/x">export Lorem Ipsum</Anchor> feature.';
