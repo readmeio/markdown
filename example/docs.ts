@@ -16,6 +16,7 @@ import codeBlocks from '../docs/code-blocks.md';
 import customComponents from '../docs/custom-components.mdx';
 import embeds from '../docs/embeds.md';
 import features from '../docs/features.md';
+import fileDownloads from '../docs/file-downloads.md';
 import gettingStarted from '../docs/getting-started.md';
 import headings from '../docs/headings.md';
 import htmlBlocks from '../docs/html-blocks.md';
@@ -38,6 +39,7 @@ const fixtures = Object.entries({
   embeds,
   exportTests,
   features,
+  fileDownloads,
   gettingStarted,
   headings,
   htmlBlocks,

@@ -2,7 +2,7 @@ import type { Properties } from 'hast';
 import type { BlockContent, Code, Link, Node, Parents, PhrasingContent, Table, TableCell, TableRow } from 'mdast';
 import type { Transform } from 'mdast-util-from-markdown';
 import type { MdxJsxFlowElement, MdxJsxTextElement } from 'mdast-util-mdx';
-import type { Callout, EmbedBlock, HTMLBlock, ImageBlock, Recipe, Tableau } from 'types';
+import type { Callout, EmbedBlock, FileDownload, HTMLBlock, ImageBlock, Recipe, Tableau } from 'types';
 
 import { visit, SKIP } from 'unist-util-visit';
 
@@ -17,6 +17,7 @@ const types = {
   Code: 'code',
   CodeTabs: NodeTypes.codeTabs,
   EmbedBlock: NodeTypes['embed-block'],
+  FileDownload: NodeTypes.fileDownload,
   ImageBlock: NodeTypes.imageBlock,
   HTMLBlock: NodeTypes.htmlBlock,
   Table: 'table',
@@ -233,6 +234,24 @@ const coerceJsxToMd =
       } else {
         parent.children[index] = mdNode;
       }
+    } else if (node.name === 'FileDownload') {
+      const hProperties = getAttrs<FileDownload['data']['hProperties']>(node);
+
+      const mdNode: FileDownload = {
+        type: NodeTypes.fileDownload,
+        data: {
+          hName: node.name,
+          hProperties: {
+            filename: hProperties.filename ?? '',
+            url: hProperties.url ?? '',
+            ...(hProperties.extension && { extension: hProperties.extension }),
+            ...(hProperties.size && { size: hProperties.size }),
+          },
+        },
+        position: node.position,
+      };
+
+      parent.children[index] = mdNode;
     } else if (node.name === 'Recipe' || node.name === 'TutorialTile') {
       const hProperties = getAttrs<Properties>(node);
 

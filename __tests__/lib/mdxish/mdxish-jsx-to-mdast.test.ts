@@ -626,6 +626,17 @@ Body content
       });
     });
 
+    describe('FileDownload component', () => {
+      it('should transform <FileDownload /> to file-download node', () => {
+        const md =
+          '<FileDownload url="https://files.readme.io/project-files/a.pdf" filename="a.pdf" extension="pdf" />';
+        const ast = processWithNewTypes(md);
+
+        expect(ast.children).toHaveLength(1);
+        expect(ast.children[0].type).toBe(NodeTypes.fileDownload);
+      });
+    });
+
     describe('Recipe component', () => {
       it('should transform <Recipe /> to recipe node', () => {
         const md = '<Recipe slug="recipe-1" title="Recipe 1" />';

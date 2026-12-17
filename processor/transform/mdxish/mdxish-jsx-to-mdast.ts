@@ -1,4 +1,13 @@
-import type { Anchor, Callout, NoTranslate, EmbedBlock, ImageAlign, ImageBlock, Recipe } from '../../../types';
+import type {
+  Anchor,
+  Callout,
+  EmbedBlock,
+  FileDownload,
+  ImageAlign,
+  ImageBlock,
+  NoTranslate,
+  Recipe,
+} from '../../../types';
 import type { MagicBlockEmbed, MagicBlockImage } from './magic-blocks/types';
 import type { FigureNode } from './types';
 import type { Html, Node, Paragraph, Parent, PhrasingContent, RootContent, Table, TableCell, TableRow } from 'mdast';
@@ -270,6 +279,13 @@ interface EmbedAttrs {
   width?: string;
 }
 
+interface FileDownloadAttrs {
+  extension?: string;
+  filename?: string;
+  size?: string;
+  url?: string;
+}
+
 interface RecipeAttrs {
   backgroundColor?: string;
   emoji?: string;
@@ -459,6 +475,31 @@ const transformEmbed = (jsx: MdxJsxFlowElement): EmbedBlock => {
         ...(typeOfEmbed && { typeOfEmbed }),
         ...(width && { width }),
       },
+    },
+    position: jsx.position,
+  };
+};
+
+/**
+ * Transforms a `<FileDownload />` JSX element into a file-download MDAST node.
+ */
+const transformFileDownload = (jsx: MdxJsxFlowElement): FileDownload | null => {
+  const { extension, filename = '', size, url = '' } = getAttrs<FileDownloadAttrs>(jsx);
+
+  if (!url) return null;
+
+  const hProperties: FileDownload['data']['hProperties'] = {
+    filename,
+    url,
+    ...(extension && { extension }),
+    ...(size && { size }),
+  };
+
+  return {
+    type: NodeTypes.fileDownload,
+    data: {
+      hName: 'FileDownload',
+      hProperties,
     },
     position: jsx.position,
   };
@@ -734,6 +775,7 @@ type ComponentTransformer = (jsx: MdxJsxFlowElement, documentSource: string) => 
 const COMPONENT_MAP: Record<string, ComponentTransformer> = {
   Callout: transformCallout,
   Embed: transformEmbed,
+  FileDownload: transformFileDownload,
   Image: transformImage,
   figure: transformFigure,
   Recipe: transformRecipe,
@@ -746,7 +788,7 @@ const COMPONENT_MAP: Record<string, ComponentTransformer> = {
  * into proper MDAST node types.
  *
  * This transformer runs after mdxishComponentBlocks and converts:
- * - JSX component elements (Image, Callout, Embed, Recipe, figure) into their corresponding MDAST types
+ * - JSX component elements (Image, Callout, Embed, FileDownload, Recipe, figure) into their corresponding MDAST types
  * - Magic block image nodes (type: 'image') into image-block
  * - Magic block embed nodes (type: 'embed') into embed-block
  * - Fragmented HTML <figure> blocks (from terminateHtmlFlowBlocks) back into figure nodes
@@ -758,7 +800,7 @@ const COMPONENT_MAP: Record<string, ComponentTransformer> = {
 const mdxishJsxToMdast: Plugin<[], Parent> = () => (tree, file) => {
   const documentSource = getDocumentSource(file);
 
-  // Block JSX components (Image, Callout, Embed, Recipe)
+  // Block JSX components (Image, Callout, Embed, FileDownload, Recipe)
   visit(tree, 'mdxJsxFlowElement', (node: MdxJsxFlowElement, index, parent: Parent | undefined) => {
     if (!parent || index === undefined || !node.name) return;
 

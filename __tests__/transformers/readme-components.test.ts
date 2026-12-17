@@ -5,6 +5,7 @@ describe('Readme Components Transformer', () => {
     { md: '<Callout />', type: 'rdme-callout' },
     { md: '<Code />', type: 'code' },
     { md: '<CodeTabs />', type: 'code-tabs' },
+    { md: '<FileDownload filename="x.pdf" url="https://example.com/x.pdf" />', type: 'file-download' },
     { md: '<Image />', type: 'image-block' },
     { md: '<Table />', type: 'tableau' },
     { md: '<TutorialTile />', type: 'recipe' },
