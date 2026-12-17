@@ -1,6 +1,17 @@
 Changelog
 ===
 
+## Version 16.3.0
+### ✨ New & Improved
+
+* add production build of the example demo ([#1702](https://github.com/readmeio/markdown/issues/1702)) ([c271982](https://github.com/readmeio/markdown/commit/c2719820a95582f20363b4b973d3bdea145fc4c6))
+
+### 🛠 Fixes & Updates
+
+* **mdxish:** keep the content of unknown tags in safe mode ([#1699](https://github.com/readmeio/markdown/issues/1699)) ([704c815](https://github.com/readmeio/markdown/commit/704c815c81ce45a280a7427dbe309d20bfddfe78))
+* **mdxish:** strip stray closers in tables ([#1697](https://github.com/readmeio/markdown/issues/1697)) ([1408d4a](https://github.com/readmeio/markdown/commit/1408d4af9e53314baa407c48654ace6c76ff4785))
+* **mdxish:** wrap bare table rows and cols ([#1700](https://github.com/readmeio/markdown/issues/1700)) ([61f86ff](https://github.com/readmeio/markdown/commit/61f86ff68d2b94d8b1741c5e912b1ea229f4765a))
+
 ## Version 16.2.6
 ### 🛠 Fixes & Updates
 
