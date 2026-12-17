@@ -1,0 +1,133 @@
+# Paste onto readmeio/markdown as .github/workflows/preview.yml
+# (agents cannot push workflow files). Prefer the PR branch
+# cursor/markdown-pr-preview-b649 so this change can dogfood itself, then merge to next.
+#
+# Do not use pull_request_target. No ReadMe dispatch, no MARKDOWN_COMMENT_TOKEN.
+name: Preview
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
+
+concurrency:
+  cancel-in-progress: true
+  group: preview-${{ github.event.pull_request.number }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  preview:
+    # Same-repo only. Forks do not get write GITHUB_TOKEN on pull_request, and we must not
+    # use pull_request_target. Dependabot is skipped even when the branch is in-repo.
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEST: pr/${{ github.event.pull_request.number }}
+      PREVIEW_URL: https://readmeio.github.io/markdown/pr/${{ github.event.pull_request.number }}/
+    steps:
+      - name: Checkout
+        if: ${{ github.event.action != 'closed' }}
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        if: ${{ github.event.action != 'closed' }}
+        uses: actions/setup-node@v6
+        with:
+          cache: npm
+          node-version: 22.x
+
+      - name: Build demo
+        if: ${{ github.event.action != 'closed' }}
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build:preview
+
+      - name: Publish or remove GitHub Pages preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config --global user.name 'github-actions[bot]'
+
+          origin="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          work=/tmp/gh-pages
+          rm -rf "${work}"
+
+          if git ls-remote --exit-code --heads "${origin}" gh-pages >/dev/null; then
+            git clone --depth 1 --branch gh-pages "${origin}" "${work}"
+          else
+            mkdir -p "${work}"
+            git -C "${work}" init
+            git -C "${work}" checkout -b gh-pages
+            git -C "${work}" remote add origin "${origin}"
+          fi
+
+          if [ "${{ github.event.action }}" = 'closed' ]; then
+            rm -rf "${work}/${DEST}"
+          else
+            mkdir -p "${work}/${DEST}"
+            find "${work}/${DEST}" -mindepth 1 -delete
+            cp -R preview-dist/. "${work}/${DEST}/"
+            touch "${work}/.nojekyll"
+          fi
+
+          git -C "${work}" add -A
+          if git -C "${work}" diff --cached --quiet; then
+            echo 'No gh-pages changes'
+            exit 0
+          fi
+
+          if [ "${{ github.event.action }}" = 'closed' ]; then
+            git -C "${work}" commit -m "preview: remove PR ${{ github.event.pull_request.number }}"
+          else
+            git -C "${work}" commit -m "preview: PR ${{ github.event.pull_request.number }} @ ${GITHUB_SHA}"
+          fi
+
+          for i in 1 2 3 4 5; do
+            git -C "${work}" pull --rebase origin gh-pages || true
+            if git -C "${work}" push -u origin gh-pages; then
+              exit 0
+            fi
+            sleep $((i * 3))
+          done
+          echo 'Failed to push gh-pages after retries'
+          exit 1
+
+      - name: Comment preview URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          marker='<!-- markdown-preview -->'
+          if [ "${{ github.event.action }}" = 'closed' ]; then
+            {
+              echo "${marker}"
+              echo "Preview removed (this PR closed)."
+            } > /tmp/comment.md
+          else
+            {
+              echo "${marker}"
+              echo "Live preview of this PR’s markdown demo:"
+              echo
+              echo "${PREVIEW_URL}"
+            } > /tmp/comment.md
+          fi
+
+          comment_id="$(gh api "repos/${GITHUB_REPOSITORY}/issues/${{ github.event.pull_request.number }}/comments" \
+            --paginate \
+            | jq -r --arg m "${marker}" '[.[] | select(.body | contains($m))][0].id // empty')"
+          jq -Rs '{body: .}' /tmp/comment.md > /tmp/comment.json
+          if [ -n "${comment_id}" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" --input /tmp/comment.json
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${{ github.event.pull_request.number }}/comments" --input /tmp/comment.json
+          fi

@@ -19,6 +19,8 @@ import {
 interface Options {
   components: CustomComponents;
   processMarkdown: (markdownContent: string) => Root;
+  /** Drop only the unknown tag and keep its content */
+  unwrapUnknownComponents?: boolean;
 }
 
 // Foreign-content (SVG/MathML) roots — subtrees the component transform leaves
@@ -194,14 +196,18 @@ function normalizeProperties(node: Element): void {
  * @param {Function} options.processMarkdown - Function to process markdown content
  * @returns {Transformer<Root, Root>} The transformer function
  */
-export const rehypeMdxishComponents = ({ components, processMarkdown }: Options): Transformer<Root, Root> => {
+export const rehypeMdxishComponents = ({
+  components,
+  processMarkdown,
+  unwrapUnknownComponents,
+}: Options): Transformer<Root, Root> => {
   return (tree: Root, vfile: VFile) => {
     // Merge any local bindings introduced by `export const/function` declarations
     // (collected by the evaluate-exports transformer) into the lookup map.
     const localScope = vfile.data.mdxishScope ?? {};
     const allComponents = { ...components, ...localScope } as CustomComponents;
 
-    const nodesToRemove: { index: number; parent: Element | Root }[] = [];
+    const nodesToRemove: { index: number; node: Element; parent: Element | Root }[] = [];
 
     visit(tree, 'element', (node: Element, index, parent: Element | Root) => {
       if (index === undefined || !parent) return;
@@ -236,7 +242,7 @@ export const rehypeMdxishComponents = ({ components, processMarkdown }: Options)
 
       const componentName = getComponentName(node.tagName, allComponents);
       if (!componentName) {
-        nodesToRemove.push({ index, parent });
+        nodesToRemove.push({ index, node, parent });
         return;
       }
 
@@ -245,10 +251,10 @@ export const rehypeMdxishComponents = ({ components, processMarkdown }: Options)
       if (!PARSED_CHILDREN_COMPONENTS.has(componentName)) parseTextChildren(node, processMarkdown, allComponents);
     });
 
-    // Remove unknown components in reverse order to preserve indices
+    // Reverse order preserves indices and unwraps nested unknown components before their parents
     for (let i = nodesToRemove.length - 1; i >= 0; i -= 1) {
-      const { parent, index } = nodesToRemove[i];
-      parent.children.splice(index, 1);
+      const { parent, index, node } = nodesToRemove[i];
+      parent.children.splice(index, 1, ...(unwrapUnknownComponents ? node.children : []));
     }
   };
 };

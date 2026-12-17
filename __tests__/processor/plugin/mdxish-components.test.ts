@@ -108,6 +108,34 @@ hello
   });
 });
 
+describe('unwrapUnknownComponents (safe mode)', () => {
+  const paragraphChildren = (md: string) => {
+    const [paragraph] = mdxish(md, { safeMode: true }).children;
+    return paragraph.type === 'element' ? paragraph.children : [];
+  };
+
+  it('unwraps nested and sibling unknown components in place', () => {
+    expect(paragraphChildren('a <Foo>b <Bar>c</Bar> d</Foo> e <Baz>f</Baz> g')).toMatchObject([
+      { type: 'text', value: 'a ' },
+      { type: 'text', value: 'b ' },
+      { type: 'text', value: 'c' },
+      { type: 'text', value: ' d' },
+      { type: 'text', value: ' e ' },
+      { type: 'text', value: 'f' },
+      { type: 'text', value: ' g' },
+    ]);
+  });
+
+  it('keeps known components inside an unknown one', () => {
+    const Known = {} as CustomComponents[string];
+    const [paragraph] = mdxish('a <Foo><Known>x</Known></Foo> b', { safeMode: true, components: { Known } }).children;
+    expect(paragraph).toMatchObject({
+      tagName: 'p',
+      children: [{ value: 'a ' }, { type: 'element', tagName: 'Known' }, { value: ' b' }],
+    });
+  });
+});
+
 /**
  * A component's plain-text child is recursively re-parsed as its own
  * standalone markdown document (via `processMarkdown`), so nested
