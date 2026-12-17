@@ -281,6 +281,8 @@ export function mdxishRenderProcessor(opts: MdxishOpts = {}) {
       components,
       // eslint-disable-next-line @typescript-eslint/no-use-before-define -- component bodies render through mdxish() again
       processMarkdown: (markdown: string) => mdxish(markdown, opts),
+      // Unknown tags like `List<String>` swallow the rest of their block (parse5 nests it inside them)
+      unwrapUnknownComponents: safeMode,
     });
 }
 
