@@ -42,7 +42,7 @@ describe('safe mode drops unknown component tags but keeps their content (CX-209
     ['<Foo>\n\nblock **child**\n\n</Foo>\n\nafter', '<p>block <strong>child</strong></p>\n<p>after</p>'],
     ['<foo bar="1">\n<b>bold</b> and <a href="x">link</a>\n</foo>', '<b>bold</b> and <a href="x">link</a>'],
     ['<div>\n<Foo/>\nkeep\n</div>', '<div><p>keep</p></div>'],
-    ['<table><tr><td><Foo>x</Foo></td></tr></table>', '<table><tr><td>x</td></tr></table>'],
+    ['<table><tr><td><Foo>x</Foo></td></tr></table>', '<table><tbody><tr><td>x</td></tr></tbody></table>'],
     ['## Returns a List<String> of ids', '<h2 id="returns-a-list-of-ids">Returns a List of ids</h2>'],
   ])('keeps the content of %j', (md, html) => {
     expect(safe(md)).toBe(html);
