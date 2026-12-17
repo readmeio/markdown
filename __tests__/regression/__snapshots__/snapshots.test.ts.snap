@@ -868,7 +868,7 @@ exports[`Render engine regressions tests > legacy-vars-in-table (mdx) 1`] = `""`
 
 exports[`Render engine regressions tests > legacy-vars-in-table (mdxish) 1`] = `
 "<h1 class="heading heading-1 header-scroll"><div class="heading-anchor anchor waypoint" id="legacy-variables-inside-raw-table-cells"></div><div class="heading-text">Legacy variables inside raw table cells</div><a aria-label="Skip link to Legacy variables inside raw table cells" class="heading-anchor-icon fa fa-regular fa-anchor" href="#legacy-variables-inside-raw-table-cells"></a></h1>
-<div class="rdmd-table"><div class="rdmd-table-inner"><table><tr><td><strong>bold</strong><span>Acme Inc</span></td></tr></table></div></div>"
+<div class="rdmd-table"><div class="rdmd-table-inner"><table><tbody><tr><td><strong>bold</strong><span>Acme Inc</span></td></tr></tbody></table></div></div>"
 `;
 
 exports[`Render engine regressions tests > magic-blocks-table (mdx) 1`] = `""`;
@@ -908,7 +908,7 @@ exports[`Render engine regressions tests > magic-blocks-table (mdxish) 1`] = `
 exports[`Render engine regressions tests > mistaken-table-closer (mdx) 1`] = `""`;
 
 exports[`Render engine regressions tests > mistaken-table-closer (mdxish) 1`] = `
-"<div class="rdmd-table"><div class="rdmd-table-inner"><table><tr><th>Option</th><th>Description</th></tr><tr><td>foo</td><td>bar</td></tr></table></div></div>
+"<div class="rdmd-table"><div class="rdmd-table-inner"><table><tbody><tr><th>Option</th><th>Description</th></tr><tr><td>foo</td><td>bar</td></tr></tbody></table></div></div>
 <blockquote>
 <p><strong>Notes:</strong></p>
 <ul>
@@ -916,7 +916,7 @@ exports[`Render engine regressions tests > mistaken-table-closer (mdxish) 1`] = 
 <li>There are no options for this behavior.</li>
 </ul>
 </blockquote>
-<div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><th class="page-label-version">Version: <code class="rdmd-code lang-undefined theme-undefined">v2026-07-21</code></th><th class="page-label-includes">Includes use: Yes</th></thead></table></div></div>
+<div class="rdmd-table"><div class="rdmd-table-inner"><table><thead><tr><th class="page-label-version">Version: <code class="rdmd-code lang-undefined theme-undefined">v2026-07-21</code></th><th class="page-label-includes">Includes use: Yes</th></tr></thead></table></div></div>
 <p><strong>Behavior name:</strong> Auto Domain Validation</p>
 <blockquote>
 <p><strong>Notes:</strong></p>
@@ -965,7 +965,7 @@ exports[`Render engine regressions tests > multiline-jsx-expressions (mdxish) 1`
 <div class="readme-tailwind"><div class="TabGroup"><header><nav class="TabGroup-nav"><button class="TabGroup-tab_active">Enterprise</button><button class="TabGroup-tab">Free</button></nav></header><section><div><div class="TabContent"><blockquote class="callout callout_info" theme="info"><p>Enterprise tab</p></blockquote></div></div><div hidden=""><div class="TabContent"><p>Nothing here.</p></div></div></section></div></div>
 <div class="readme-tailwind"><details class="Accordion"><summary class="Accordion-title"><i class="Accordion-toggleIcon fa fa-regular fa-chevron-right"></i>Regions</summary><div class="Accordion-content"><blockquote class="callout callout_okay" theme="okay"><p>us</p></blockquote><blockquote class="callout callout_okay" theme="okay"><p>eu</p></blockquote></div></details></div>
 <div class="readme-tailwind"><blockquote class="callout callout_okay" theme="🃏"><span class="callout-icon">🃏</span><blockquote class="callout callout_info" theme="info"><p>Inside a custom component</p></blockquote></blockquote></div>
-<div class="readme-tailwind"><div class="rdmd-table"><div class="rdmd-table-inner"><table><tr><td>2</td><td><span>Ada</span></td></tr></table></div></div></div>
+<div class="readme-tailwind"><div class="rdmd-table"><div class="rdmd-table-inner"><table><tbody><tr><td>2</td><td><span>Ada</span></td></tr></tbody></table></div></div></div>
 <h2 class="heading heading-2 header-scroll"><div class="heading-anchor anchor waypoint" id="lone-variables-stay-bare"></div><div class="heading-text">Lone variables stay bare</div><a aria-label="Skip link to Lone variables stay bare" class="heading-anchor-icon fa fa-regular fa-anchor" href="#lone-variables-stay-bare"></a></h2>
 <div class="readme-tailwind"><blockquote class="callout callout_default" theme="default"><span>Ada</span></blockquote></div>
 <p><span>Ada</span></p>"
@@ -1522,6 +1522,20 @@ exports[`Render engine regressions tests > style-and-jsx-expressions (mdxish) 1`
       }
     </style>
 <div class="ems-grid-fix"><a class="ems-card-fix" href="https://example.com/bogus-link-alpha" target="" title=""><div class="ems-row-fix"><span aria-label="Expand image" class="img lightbox closed" role="button" tabindex="0"><span class="lightbox-inner"><img alt="" class="img  " height="auto" loading="lazy" src="https://example.com/fake-icon-1.png" title="" width="auto"/></span></span><div class="ems-content-fix"><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="copper-lantern"></div><div class="heading-text">Copper Lantern</div><a aria-label="Skip link to Copper Lantern" class="heading-anchor-icon fa fa-regular fa-anchor" href="#copper-lantern"></a></h3><p>Velvet thunder beside the marble orchard.</p></div></div></a><a class="ems-card-fix" href="https://example.com/bogus-link-beta" target="" title=""><div class="ems-row-fix"><span aria-label="Expand image" class="img lightbox closed" role="button" tabindex="0"><span class="lightbox-inner"><img alt="" class="img  " height="auto" loading="lazy" src="https://example.com/fake-icon-2.png" title="" width="auto"/></span></span><div class="ems-content-fix"><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="silent-compass"></div><div class="heading-text">Silent Compass</div><a aria-label="Skip link to Silent Compass" class="heading-anchor-icon fa fa-regular fa-anchor" href="#silent-compass"></a></h3><p>Paper rivers drift through amber corridors.</p></div></div></a><a class="ems-card-fix" href="https://example.com/bogus-link-gamma" target="" title=""><div class="ems-row-fix"><span aria-label="Expand image" class="img lightbox closed" role="button" tabindex="0"><span class="lightbox-inner"><img alt="" class="img  " height="auto" loading="lazy" src="https://example.com/fake-icon-3.png" title="" width="auto"/></span></span><div class="ems-content-fix"><h3 class="heading heading-3 header-scroll"><div class="heading-anchor anchor waypoint" id="broken-telescope"></div><div class="heading-text">Broken Telescope</div><a aria-label="Skip link to Broken Telescope" class="heading-anchor-icon fa fa-regular fa-anchor" href="#broken-telescope"></a></h3><p>Winter hinges open on distant kitchen light.</p></div></div></a></div>"
+`;
+
+exports[`Render engine regressions tests > table-bare-rows (mdx) 1`] = `
+"<h1 class="heading heading-1 header-scroll"><div class="heading-anchor anchor waypoint" id="tables-with-rows-outside-a-table-section"></div><div class="heading-text">Tables with rows outside a table section</div><a aria-label="Skip link to Tables with rows outside a table section" class="heading-anchor-icon fa fa-regular fa-anchor" href="#tables-with-rows-outside-a-table-section"></a></h1>
+<table><tr><th>Code</th><th>Meaning</th></tr><tr><td>200</td><td>OK</td></tr><tr><td>404</td><td>Not Found</td></tr></table>
+<table><caption>Bare cells</caption><td>a</td><td>b</td></table>
+<div class="rdmd-table"><div class="rdmd-table-inner"><table><tr><td>before</td></tr><tbody><tr><td>explicit</td></tr></tbody><tr><td>after</td></tr></table></div></div>"
+`;
+
+exports[`Render engine regressions tests > table-bare-rows (mdxish) 1`] = `
+"<h1 class="heading heading-1 header-scroll"><div class="heading-anchor anchor waypoint" id="tables-with-rows-outside-a-table-section"></div><div class="heading-text">Tables with rows outside a table section</div><a aria-label="Skip link to Tables with rows outside a table section" class="heading-anchor-icon fa fa-regular fa-anchor" href="#tables-with-rows-outside-a-table-section"></a></h1>
+<div class="rdmd-table"><div class="rdmd-table-inner"><table><tbody><tr><th>Code</th><th>Meaning</th></tr><tr><td>200</td><td>OK</td></tr><tr><td>404</td><td>Not Found</td></tr></tbody></table></div></div>
+<div class="rdmd-table"><div class="rdmd-table-inner"><table><caption>Bare cells</caption><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div></div>
+<div class="readme-tailwind"><div class="rdmd-table"><div class="rdmd-table-inner"><table><tbody><tr><td>before</td></tr></tbody><tbody><tr><td>explicit</td></tr></tbody><tbody><tr><td>after</td></tr></tbody></table></div></div></div>"
 `;
 
 exports[`Render engine regressions tests > table-in-callout (mdx) 1`] = `
