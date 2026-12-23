@@ -5,59 +5,7 @@ import { applyInserts, type Insert, type RepairResult } from './utils';
 
 const isStandardHtmlTag = (name: string): boolean => STANDARD_HTML_TAGS.has(name.toLowerCase());
 
-// Intentionally simpler than htmlparser2: `[^>]*` does not honor `>` inside
-// quoted attribute values. That's acceptable here because the main walker
-// (htmlparser2) handles attribute parsing; this scan only needs to locate
-// orphan closers, which can't appear inside an attribute value anyway.
-const HTML_TAG_TOKEN_RE = /<(\/)?([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*>/g;
-
-/**
- * htmlparser2 silently drops closing tags that have no matching opener
- * (e.g. the trailing `</li>` in `<ul><li>x</ul></li>`), leaving them in the
- * source makes mdxjs choke on the dangling closer. Scan the masked
- * source for `</name>` tokens that don't pair with any prior unmatched
- * `<name>` and return their spans so the caller can drop them.
- */
-interface OrphanCloser {
-  length: number;
-  offset: number;
-}
-
-const findOrphanClosers = (html: string): OrphanCloser[] => {
-  const masked = maskNonTagRegions(html);
-  const stack: string[] = [];
-  const orphans: OrphanCloser[] = [];
-  HTML_TAG_TOKEN_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = HTML_TAG_TOKEN_RE.exec(masked)) !== null) {
-    const name = match[2].toLowerCase();
-
-    // eslint-disable-next-line no-continue
-    if (!isStandardHtmlTag(name)) continue;
-
-    // Special case for <br>: htmlparser2 will normalize orphan </br> to <br>
-    // so we don't need to handle it here.
-    // eslint-disable-next-line no-continue
-    if (name === 'br' && match[1] === '/') continue;
-
-    const isVoid = HTML_VOID_ELEMENTS.has(name);
-    if (match[1] === '/') {
-      // Other void closers (`</hr>`, `</img>`, ...) have no HTML5 rewrite rule
-      // and must be stripped before the strict mdxjs parse runs.
-      if (isVoid) {
-        orphans.push({ offset: match.index, length: match[0].length });
-        // eslint-disable-next-line no-continue
-        continue;
-      }
-      const idx = stack.lastIndexOf(name);
-      if (idx === -1) orphans.push({ offset: match.index, length: match[0].length });
-      else stack.length = idx;
-    } else if (!isVoid && !match[0].endsWith('/>')) {
-      stack.push(name);
-    }
-  }
-  return orphans;
-};
+const TEXT_BODY_TAGS = new Set(['textarea', 'title']);
 
 /**
  * MDX requires a JSX inline tag and its closer to live on the same line — not
@@ -74,6 +22,17 @@ const findOffsetToPlaceCloser = (html: string, openTagEnd: number, forcedCloseAt
   return newlineIdx === -1 ? forcedCloseAt : openTagEnd + newlineIdx;
 };
 
+/** Escapes each `<` in a `<textarea>`/`<title>` body, which browsers read as text but MDX parses as JSX. */
+const escapeTextBody = (masked: string, from: number, to: number): Insert[] => {
+  const escapes: Insert[] = [];
+  let at = masked.indexOf('<', from);
+  while (at !== -1 && at < to) {
+    escapes.push({ offset: at, text: '\\' });
+    at = masked.indexOf('<', at + 1);
+  }
+  return escapes;
+};
+
 /**
  * Rewrites `html` so every open tag has a matching close. Returns the input
  * unchanged when nothing needed repair, so callers can cheaply detect no-ops.
@@ -86,6 +45,7 @@ const findOffsetToPlaceCloser = (html: string, openTagEnd: number, forcedCloseAt
 export const repairUnclosedTags = (html: string): RepairResult => {
   const inserts: Insert[] = [];
   const openTags: { end: number; name: string; start: number }[] = [];
+  const masked = maskNonTagRegions(html);
 
   walkTags(html, {
     onOpen({ name, start, end, isSelfClosing, isStrayCloser }) {
@@ -116,12 +76,20 @@ export const repairUnclosedTags = (html: string): RepairResult => {
       if (HTML_VOID_ELEMENTS.has(name.toLowerCase())) return;
       if (!isStandardHtmlTag(name)) return;
       const openTag = openTags.pop();
-      if (!implicit || !openTag) return;
-      inserts.push({ offset: findOffsetToPlaceCloser(html, openTag.end, start), text: `</${name}>` });
+      if (!openTag) return;
+      if (implicit) {
+        inserts.push({ offset: findOffsetToPlaceCloser(html, openTag.end, start), text: `</${name}>` });
+      } else if (TEXT_BODY_TAGS.has(name.toLowerCase())) {
+        inserts.push(...escapeTextBody(masked, openTag.end, start));
+      }
+    },
+    onStrayClose({ name, start, end }) {
+      // A stray `</br>` is a line break, not a closer
+      if (isStandardHtmlTag(name) && name.toLowerCase() !== 'br') {
+        inserts.push({ offset: start, text: '', consumes: end - start });
+      }
     },
   });
-
-  findOrphanClosers(html).forEach(({ offset, length }) => inserts.push({ offset, text: '', consumes: length }));
 
   return applyInserts(html, inserts);
 };

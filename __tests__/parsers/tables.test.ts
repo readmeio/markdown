@@ -1151,25 +1151,32 @@ None of the following content will get rendered!`;
             children: [
               {
                 type: 'element',
-                tagName: 'tr',
+                tagName: 'tbody',
                 properties: {},
                 children: [
                   {
                     type: 'element',
-                    tagName: 'td',
+                    tagName: 'tr',
                     properties: {},
                     children: [
                       {
                         type: 'element',
-                        tagName: 'strong',
+                        tagName: 'td',
                         properties: {},
-                        children: [{ type: 'text', value: 'bold' }],
-                      },
-                      {
-                        type: 'element',
-                        tagName: 'variable',
-                        properties: { name: 'NAME', isLegacy: true },
-                        children: [],
+                        children: [
+                          {
+                            type: 'element',
+                            tagName: 'strong',
+                            properties: {},
+                            children: [{ type: 'text', value: 'bold' }],
+                          },
+                          {
+                            type: 'element',
+                            tagName: 'variable',
+                            properties: { name: 'NAME', isLegacy: true },
+                            children: [],
+                          },
+                        ],
                       },
                     ],
                   },

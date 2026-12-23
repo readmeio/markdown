@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
 import type { UnresolvedAttributes } from '../types';
-import type { Root as HastRoot } from 'hast';
+import type { ElementContent, Root as HastRoot } from 'hast';
 import type { Heading, Node, Root as MdastRoot, Root, Text } from 'mdast';
 import type { MdxJsxFlowElement, MdxJsxTextElement, MdxFlowExpression, MdxjsEsm } from 'mdast-util-mdx';
 import type {
@@ -178,6 +178,8 @@ export const isMDXEsm = (node: Node): node is MdxjsEsm => {
 };
 
 export const isText = (node: Node): node is Text => node.type === 'text';
+
+export const isWhitespaceText = (node: ElementContent): boolean => node.type === 'text' && !node.value.trim();
 
 /**
  * Takes an HTML string and formats it for display in the editor. Removes leading/trailing newlines
