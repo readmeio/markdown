@@ -7,6 +7,13 @@ interface Props extends React.PropsWithChildren<React.HTMLAttributes<HTMLHeading
   tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 }
 
+/** The text a node renders, so a heading holding elements doesn't read out as `[object Object]`. */
+const getText = (node: React.ReactNode): string => {
+  if (Array.isArray(node)) return node.map(getText).join('');
+  if (React.isValidElement<React.PropsWithChildren>(node)) return getText(node.props.children);
+  return typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+};
+
 const Heading = ({ tag: Tag = 'h3', depth = 3, id, children, ...attrs }: Props) => {
   if (!children) return '';
 
@@ -18,7 +25,7 @@ const Heading = ({ tag: Tag = 'h3', depth = 3, id, children, ...attrs }: Props) 
       </div>
       <a
         key={`heading-anchor-icon-${id}`}
-        aria-label={`Skip link to ${children}`}
+        aria-label={`Skip link to ${getText(children).trim()}`}
         className="heading-anchor-icon fa fa-regular fa-anchor"
         href={`#${id}`}
       />

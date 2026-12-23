@@ -39,6 +39,7 @@ export {
 } from './lib';
 export type { ListMarker, ListWithMarker, MdxishOpts, RenderMdxishOpts, RunOpts } from './lib';
 export { default as Icon } from './components/Icon';
+export { findInlineEmoji, INLINE_EMOJI_CLASS } from './lib/inline-emoji';
 export { default as Owlmoji } from './lib/owlmoji';
 export { Components, utils };
 export { tailwindCompiler } from './utils/tailwind-compiler';

@@ -85,14 +85,6 @@ exports[`MDX↔MDXish equivalence > callouts-and-glossary 1`] = `
 {
   "changes": [
     {
-      "attrName": "aria-label",
-      "kind": "attr",
-      "left": "Skip link to [object Object], Blockquote callout with FA emoji",
-      "path": "/blockquote[1]/h3[1]/a[2]",
-      "right": "Skip link to ,[object Object], Blockquote callout with FA emoji",
-      "severity": "cosmetic",
-    },
-    {
       "kind": "tag",
       "left": "blockquote",
       "path": "/blockquote[2]",
@@ -190,19 +182,18 @@ exports[`MDX↔MDXish equivalence > consecutive-emojis-fa 1`] = `
 {
   "changes": [
     {
-      "kind": "text",
-      "left": "Consecutive gemojis: 😁:grin: should both render side by side.",
-      "path": "/p[1]/#text[0]",
-      "right": "Consecutive gemojis: 😁😁 should both render side by side.",
-      "severity": "content",
+      "kind": "tag",
+      "left": "#text(":grin: should both render side by side.")",
+      "path": "/p[1]/#text[2]",
+      "right": "<span>",
+      "severity": "structural",
     },
     {
-      "attrName": "aria-label",
-      "kind": "attr",
-      "left": "Skip link to [object Object], Blockquote callout with FA in header",
-      "path": "/blockquote[3]/h3[1]/a[2]",
-      "right": "Skip link to ,[object Object], Blockquote callout with FA in header",
-      "severity": "cosmetic",
+      "kind": "extra",
+      "left": null,
+      "path": "/p[1]/#text[3]",
+      "right": "#text(" should both render side by side.")",
+      "severity": "content",
     },
     {
       "kind": "tag",
@@ -1179,14 +1170,6 @@ exports[`MDX↔MDXish equivalence > inline-no-translate 1`] = `
       "path": "/blockquote[6]/h3[1]/div[1]/span[0]/#text[0]",
       "right": "<span>",
       "severity": "structural",
-    },
-    {
-      "attrName": "aria-label",
-      "kind": "attr",
-      "left": "Skip link to [object Object], heads up",
-      "path": "/blockquote[6]/h3[1]/a[2]",
-      "right": "Skip link to ,[object Object], heads up",
-      "severity": "cosmetic",
     },
     {
       "attrName": "class",

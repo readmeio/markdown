@@ -6,4 +6,10 @@
   span.Icon-emoji {
     font-size: webkit-emoji-size(var(--Icon-emoji-size, 1em));
   }
+
+  span.rm-InlineEmoji {
+    font-size: webkit-emoji-size(1em);
+    line-height: 1; // keeps the lift from making the line taller
+    vertical-align: $webkit-emoji-lift;
+  }
 }

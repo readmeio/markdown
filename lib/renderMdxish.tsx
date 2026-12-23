@@ -3,6 +3,7 @@ import type { Root } from 'hast';
 import type React from 'react';
 
 import { extractToc, tocToHast } from '../processor/plugin/toc';
+import { wrapInlineEmoji } from '../processor/plugin/wrap-inline-emoji';
 
 import { loadComponents } from './utils/mdxish/mdxish-load-components';
 import {
@@ -41,7 +42,7 @@ const renderMdxish = (tree: Root, opts: RenderOpts = {}): RMDXModule => {
   });
 
   const processor = createRehypeReactProcessor(componentsForRehype, variables);
-  const content = processor.stringify(tree) as React.ReactNode;
+  const content = processor.stringify(wrapInlineEmoji(tree)) as React.ReactNode;
 
   const tocHast = headings.length > 0 ? tocToHast(headings, variables) : null;
 

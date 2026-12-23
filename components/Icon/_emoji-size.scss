@@ -4,5 +4,9 @@
   @return clamp(0.8 * $size, 2.5 * $size - 36px, $size);
 }
 
+// Shrinking an emoji also lowers its centre, by 0.375 of the size it lost. This is that distance, with the
+// lost size worked back from the shrunk `1em`.
+$webkit-emoji-lift: calc(0.375 * clamp(0px, 14.4px - 0.6em, 0.25em));
+
 // Only WebKit supports this font, so other engines keep the emoji's own size.
 $webkit-only: '(font: -apple-system-body)';

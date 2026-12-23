@@ -12,6 +12,7 @@ import MdxSyntaxError from '../errors/mdx-syntax-error';
 import hardBreaksPlugin from '../processor/plugin/hard-breaks';
 import { recmaStripTags, rehypeStripTags } from '../processor/plugin/strip-tags';
 import { rehypeToc } from '../processor/plugin/toc';
+import { rehypeWrapInlineEmoji } from '../processor/plugin/wrap-inline-emoji';
 import {
   defaultTransforms,
   tailwindTransformer,
@@ -119,6 +120,8 @@ const compile = (
     rehypePlugins.push(rehypeStripTags);
     recmaPlugins.push(recmaStripTags);
   }
+
+  rehypePlugins.push(rehypeWrapInlineEmoji);
 
   try {
     const vfile = mdxCompileSync(text, {
