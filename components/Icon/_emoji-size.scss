@@ -1,0 +1,8 @@
+// WebKit paints Apple Color Emoji up to ~1.3x larger than other engines below 24px (identical from
+// 24px up), so shrink to 0.8× at body sizes and ramp back to 1× by 24px.
+@function webkit-emoji-size($size) {
+  @return clamp(0.8 * $size, 2.5 * $size - 36px, $size);
+}
+
+// Only WebKit supports this font, so other engines keep the emoji's own size.
+$webkit-only: '(font: -apple-system-body)';

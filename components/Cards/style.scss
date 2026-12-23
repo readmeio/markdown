@@ -94,6 +94,7 @@ $iphone-plus: 414px;
   }
 
   &-icon {
+    --Icon-emoji-size: 1.4em;
     color: var(--Card-icon-color);
     font-size: 1.4em;
     margin-bottom: 0.5em;
