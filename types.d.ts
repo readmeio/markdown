@@ -53,6 +53,12 @@ declare module 'hast' {
   }
 }
 
+/**
+ * Expression attributes (`href={item.url}`) that didn't fold to a literal, by name, holding their
+ * source without braces. `hProperties` keeps the same source as a plain string.
+ */
+export type UnresolvedAttributes = Record<string, string>;
+
 export type Callout = Omit<Blockquote, 'children' | 'type'> & {
   children: BlockContent[];
   data: Data & {
@@ -62,6 +68,7 @@ export type Callout = Omit<Blockquote, 'children' | 'type'> & {
       icon: string;
       theme: string;
     };
+    unresolvedAttributes?: UnresolvedAttributes;
   };
   type: NodeTypes.callout;
 };
@@ -159,6 +166,7 @@ export interface ImageBlock extends ImageBlockAttrs, Omit<Parent, 'children'> {
   data: Data & {
     hName: 'img';
     hProperties: ImageBlockAttrs;
+    unresolvedAttributes?: UnresolvedAttributes;
   };
   type: NodeTypes.imageBlock;
 }
@@ -224,6 +232,7 @@ export interface Anchor extends Node {
       target?: string;
       title?: string;
     };
+    unresolvedAttributes?: UnresolvedAttributes;
   };
   position?: Position;
   type: NodeTypes.anchor;

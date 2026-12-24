@@ -7,7 +7,7 @@ import { visit } from 'unist-util-visit';
 
 import { themes } from '../../../components/Callout';
 import { NodeTypes } from '../../../enums';
-import { toAttributes } from '../../utils';
+import { restoreUnresolvedAttributes, toAttributes } from '../../utils';
 
 /**
  * A body-only callout keeps an empty placeholder paragraph in the title slot
@@ -29,7 +29,9 @@ const mdxishCalloutToJsx = (): Transform => tree => {
     // No default-icon fill: an empty `icon` means the author removed it
     const { icon } = node.data.hProperties;
     let { theme } = node.data.hProperties;
-    if (!theme && icon) theme = themes[icon] || 'default';
+    const { unresolvedAttributes } = node.data;
+    // Expression source can't name a theme, but an icon the user picked over it can.
+    if (!theme && icon && unresolvedAttributes?.icon !== icon) theme = themes[icon] || 'default';
 
     // Mutate in place to keep the children array identity so nested callouts in
     // the body are still visited and converted.
@@ -40,7 +42,10 @@ const mdxishCalloutToJsx = (): Transform => tree => {
     const jsx: MdxJsxFlowElement = {
       type: 'mdxJsxFlowElement',
       name: 'Callout',
-      attributes: toAttributes({ ...(icon && { icon }), ...(theme && { theme }) }, ['icon', 'theme']),
+      attributes: restoreUnresolvedAttributes(
+        toAttributes({ ...(icon && { icon }), ...(theme && { theme }) }, ['icon', 'theme']),
+        unresolvedAttributes,
+      ),
       children: node.children,
       position: node.position,
     };
