@@ -30,8 +30,8 @@ const mdxishCalloutToJsx = (): Transform => tree => {
     const { icon } = node.data.hProperties;
     let { theme } = node.data.hProperties;
     const { unresolvedAttributes } = node.data;
-    // An unresolved icon is expression source, not an icon name to guess a theme from.
-    if (!theme && icon && !unresolvedAttributes?.icon) theme = themes[icon] || 'default';
+    // Expression source can't name a theme, but an icon the user picked over it can.
+    if (!theme && icon && unresolvedAttributes?.icon !== icon) theme = themes[icon] || 'default';
 
     // Mutate in place to keep the children array identity so nested callouts in
     // the body are still visited and converted.

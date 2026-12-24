@@ -1,6 +1,8 @@
+import type { Callout } from '../../../types';
 import type { MdxJsxAttribute } from 'mdast-util-mdx-jsx';
 
 import { NodeTypes } from '../../../enums';
+import { mdxishMdastToMd } from '../../../lib';
 import { restoreUnresolvedAttributes } from '../../../processor/utils';
 import { collectNodes, parseMdxish, roundTripMdxish } from '../../helpers';
 
@@ -79,6 +81,21 @@ describe('unresolved expression attributes (CX-3825)', () => {
       ['icon={"}"} theme="info"', 'icon="}" theme="info"'],
     ])('writes the folded literal of %s as a quoted value', (attrs, expected) => {
       const saved = roundTripMdxish(callout(attrs), opts);
+      expect(saved).toBe(callout(expected));
+      expect(roundTripMdxish(saved, opts)).toBe(saved);
+    });
+
+    // The editor keeps the parsed marker on the node when the user picks another icon.
+    it.each([
+      ['a themed icon', 'icon={icons.info}', '🚧', 'icon="🚧" theme="warn"'],
+      ['an icon without a theme', 'icon={icons.info}', '😁', 'icon="😁" theme="default"'],
+      ['an icon beside an expression theme', 'icon={icons.info} theme={t}', '🚧', 'icon="🚧" theme={t}'],
+    ])('saves %s picked over an expression like a plain one', (_label, attrs, pickedIcon, expected) => {
+      const tree = parseMdxish(callout(attrs), opts);
+      const [node] = collectNodes<Callout>(tree, NodeTypes.callout);
+      node.data.hProperties.icon = pickedIcon;
+
+      const saved = mdxishMdastToMd(tree);
       expect(saved).toBe(callout(expected));
       expect(roundTripMdxish(saved, opts)).toBe(saved);
     });
